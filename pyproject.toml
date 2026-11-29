@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tiny-voca-vi"
+version = "0.1.0"
+description = "Ultra-lightweight (~4.5M) 24 kHz in-browser Northern Vietnamese TTS running 100% client-side in WASM"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4",
+    "numpy>=1.24",
+    "soundfile>=0.12",
+]
+
+[project.optional-dependencies]
+train = [
+    "torchaudio>=2.4",
+    "transformers>=4.45,<5",
+    "torchfcpe>=0.0.4",
+    "librosa>=0.10",
+    "scipy>=1.11",
+    "jiwer>=3.0",
+    "onnx>=1.16",
+    "onnxruntime>=1.20",
+    "brotli>=1.1",
+    "pyarrow>=15",
+    "huggingface-hub>=0.25",
+]
+teacher = [
+    "vieneu>=3.7",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

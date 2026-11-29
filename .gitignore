@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Large training data, reference clones, and local run artifacts
+data/
+artifacts/
+refs/
+web/assets/*.onnx
+*.pt
+*.pth
+*.onnx
+*.wav
+*.flac
+*.mp3
+*.parquet
+.DS_Store
