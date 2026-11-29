@@ -2,15 +2,17 @@
 const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
 importScripts(ORT_CDN + "ort.wasm.min.js", "./g2p.js");
 
-const MODEL_URL = "./assets/tiny-voca-vi.onnx";
+const MODEL_URL = "./assets/tiny-voca-vi-v0.2.onnx";
 const HF_FALLBACK_MAP = {
+  "./assets/tiny-voca-vi-v0.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.1-1024-fp16.onnx",
   "./assets/tiny-voca-vi-512.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.1-512-fp16.onnx",
 };
-const CACHE_NAME = "tiny-voca-vi-v0.1";
+const CACHE_NAME = "tiny-voca-vi-v0.2.1";
 const SAMPLE_RATE = 24000;
 
 let session = null;
+let hasVoiceId = false;
 let currentRunId = 0;
 
 function postStatus(text, progress = null) {
@@ -78,20 +80,27 @@ async function fetchModelWithCache(url) {
 function makeInt64(arr) {
   return new ort.Tensor("int64", BigInt64Array.from(arr, (v) => BigInt(v)), [1, arr.length]);
 }
+function makeInt64Scalar1(v) {
+  return new ort.Tensor("int64", BigInt64Array.from([BigInt(v)]), [1]);
+}
 function makeFloat1(v) {
   return new ort.Tensor("float32", Float32Array.from([v]), [1]);
 }
 
-async function runChunk(utt, { speed, pitchShift, pause }) {
+async function runChunk(utt, { voiceId = 1, speed, pitchShift, pause }) {
   const t0 = performance.now();
-  const out = await session.run({
+  const feeds = {
     phoneme_ids: makeInt64(utt.phonemeIds),
     tone_ids: makeInt64(utt.toneIds),
     syl_pos: makeInt64(utt.sylPos),
     speed: makeFloat1(speed),
     pitch_shift: makeFloat1(pitchShift),
     pause: makeFloat1(pause),
-  });
+  };
+  if (hasVoiceId) {
+    feeds.voice_id = makeInt64Scalar1(voiceId);
+  }
+  const out = await session.run(feeds);
   const inferMs = performance.now() - t0;
   const audio = new Float32Array(out.audio.data);
   // Soft peak limiter to prevent 16-bit/DAC clipping
@@ -127,17 +136,19 @@ async function initModel(modelUrl = MODEL_URL) {
     executionProviders: ["wasm"],
     graphOptimizationLevel: "basic",
   });
+  hasVoiceId = Array.isArray(session.inputNames) && session.inputNames.includes("voice_id");
   const sessMs = performance.now() - tSess;
 
   postStatus("Warming up WASM JIT...", 1.0);
   const tWarm = performance.now();
   const warmUtt = TinyVocaG2P.phonemize("Xin chào.");
-  await runChunk(warmUtt, { speed: 1.0, pitchShift: 0.0, pause: 1.0 });
+  await runChunk(warmUtt, { voiceId: 1, speed: 1.0, pitchShift: 0.0, pause: 1.0 });
   const warmMs = performance.now() - tWarm;
 
   postMessage({
     type: "ready",
     modelUrl,
+    hasVoiceId,
     sampleRate: SAMPLE_RATE,
     modelBytes: bytes.byteLength,
     fromCache,
@@ -148,7 +159,7 @@ async function initModel(modelUrl = MODEL_URL) {
   });
 }
 
-async function speak({ id, text, speed = 1.0, pitchShift = 0.0, pause = 1.0, shortFirst = true }) {
+async function speak({ id, text, voiceId = 1, speed = 1.0, pitchShift = 0.0, pause = 1.0, shortFirst = true }) {
   if (!session) throw new Error("Model not loaded yet");
   currentRunId = id;
   const tReq = performance.now();
@@ -172,7 +183,7 @@ async function speak({ id, text, speed = 1.0, pitchShift = 0.0, pause = 1.0, sho
   for (let i = 0; i < utts.length; i++) {
     if (currentRunId !== id) return; // cancelled
     const utt = utts[i];
-    const { audio, inferMs } = await runChunk(utt, { speed, pitchShift, pause });
+    const { audio, inferMs } = await runChunk(utt, { voiceId, speed, pitchShift, pause });
     if (currentRunId !== id) return;
 
     const audioSec = audio.length / SAMPLE_RATE;

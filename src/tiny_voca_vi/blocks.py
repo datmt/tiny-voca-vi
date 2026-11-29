@@ -5,6 +5,7 @@ Adapted from n4ze3m/tiny-voca (Apache-2.0, Copyright Muhammed Nazeem).
 
 from __future__ import annotations
 
+import math
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -128,6 +129,12 @@ class _FrameOwners(torch.autograd.Function):
         return g.op("Slice", owners, constant([0]), constant([-1]), constant([1]))
 
 
+def _analysis_kernels(window: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    fft = len(window)
+    spectrum = torch.fft.rfft(torch.eye(fft, dtype=torch.float64) * window.double(), dim=-1)
+    return spectrum.real.T[:, None].float().contiguous(), spectrum.imag.T[:, None].float().contiguous()
+
+
 def _synthesis_kernel(window: torch.Tensor) -> torch.Tensor:
     fft = len(window)
     bins = fft // 2 + 1
@@ -142,3 +149,25 @@ def _envelope_rows(window: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     w0, w1, w2, w3 = quarters.unbind()
     prefix = (w2 + w1) + w0
     return prefix, ((w3 + w2) + w1) + w0
+
+
+def pulse_train(f0: torch.Tensor, sample_rate: int, hop: int, limit: float = 0.47, phase: torch.Tensor | None = None) -> torch.Tensor:
+    """Band-limited pulse train [B, T*hop] with unit power for f0 [B, T] in Hz."""
+    frames = f0.shape[1]
+    knots = torch.log(f0.double().clamp_min(1.0))
+    knots = torch.cat((knots, knots[:, -1:]), dim=1)
+    position = torch.arange(frames * hop, device=f0.device, dtype=torch.float64) / hop
+    low = position.floor().long()
+    weight = position - low
+    frequency = torch.exp(knots[:, low] * (1.0 - weight) + knots[:, low + 1] * weight)
+    theta = 2.0 * math.pi * torch.cumsum(frequency / sample_rate, dim=1)
+    if phase is not None:
+        theta = theta + phase.double()[:, None]
+    theta = torch.remainder(theta, 2.0 * math.pi)
+    harmonics = (limit * sample_rate / frequency).clamp_min(1.0)
+    whole = torch.floor(harmonics)
+    denominator = 2.0 * torch.sin(theta / 2.0)
+    tiny = denominator.abs() < 1e-7
+    core = torch.where(tiny, whole, torch.sin((whole + 0.5) * theta) / torch.where(tiny, torch.ones_like(denominator), denominator) - 0.5)
+    wave = core + (harmonics - whole) * torch.cos((whole + 1.0) * theta)
+    return (wave * torch.sqrt(2.0 / harmonics)).float()

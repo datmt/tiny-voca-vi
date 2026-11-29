@@ -23,6 +23,14 @@
   .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
   .chip { background: #222838; color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
   .chip:hover { border-color: var(--accent); color: #fff; }
+  .voice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .voice-btn { background: #121620; color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; min-width: 148px; transition: all 0.12s; }
+  .voice-btn:hover { border-color: var(--accent); color: var(--text); }
+  .voice-btn.active { background: #1d2842; border-color: var(--accent); color: #fff; box-shadow: 0 0 0 1px var(--accent); }
+  .voice-btn .vname { font-weight: 600; font-size: 14px; }
+  .voice-btn .vdesc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .voice-btn.active .vdesc { color: #b8cdfc; }
+  .voice-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 14px 0; }
   .ctrl label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
   .ctrl label b { color: var(--text); }
@@ -43,16 +51,17 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>TinyVoca-Vi <span class="badge">4.66M params</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
-  <p class="sub">Northern Vietnamese (Mai Anh) neural TTS running directly in your browser via ONNX Runtime Web + &lt;10 KB rule-based G2P. No server, no Python.</p>
+  <h1>TinyVoca-Vi <span class="badge">v0.2 · 4.77M params</span> <span class="badge">3 Voices</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
+  <p class="sub">Northern Vietnamese neural TTS (3 female voices in 1 ONNX file, voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + &lt;10 KB rule-based G2P. No server, no Python.</p>
 
   <div class="card">
     <div class="status-bar">
       <div><span id="dot" class="dot"></span><span id="statusText">Starting worker...</span></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <select id="modelSelect" style="background:#10141c;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px;">
-          <option value="./assets/tiny-voca-vi.onnx">1024-pt Vocos (4× overlap · 13.8 MB · 0.00% CER)</option>
-          <option value="./assets/tiny-voca-vi-512.onnx">512-pt Vocos (2× overlap · 10.5 MB · faster)</option>
+          <option value="./assets/tiny-voca-vi-v0.2.onnx">v0.2 HN-Vocos (3 voices · echo-free · 14.3 MB)</option>
+          <option value="./assets/tiny-voca-vi.onnx">v0.1 Vocos-1M (Mai Anh only · 13.8 MB)</option>
+          <option value="./assets/tiny-voca-vi-512.onnx">v0.1 512-pt Vocos (Mai Anh only · 10.5 MB)</option>
         </select>
         <div style="font-size:12px;color:var(--muted)" id="runtimeInfo"></div>
       </div>
@@ -61,6 +70,11 @@
   </div>
 
   <div class="card">
+    <div class="voice-row" id="voiceRow">
+      <button class="voice-btn active" data-voice="1"><span class="vname">Quỳnh Anh</span><span class="vdesc">Storytelling · clearest tones</span></button>
+      <button class="voice-btn" data-voice="2"><span class="vname">Trúc Ly</span><span class="vdesc">Youngest · expressive</span></button>
+      <button class="voice-btn" data-voice="0"><span class="vname">Mai Anh</span><span class="vdesc">News anchor · crisp</span></button>
+    </div>
     <textarea id="textInput">Mỗi ngày, em đều dậy sớm, chạy bộ quanh hồ Hoàn Kiếm khoảng ba mươi phút.</textarea>
     <div class="presets">
       <button class="chip" data-text="Mỗi ngày, em đều dậy sớm, chạy bộ quanh hồ Hoàn Kiếm khoảng ba mươi phút.">Rhythm &amp; pauses</button>
@@ -124,6 +138,7 @@ let runId = 0;
 let collectedChunks = [];
 let lastSampleRate = 24000;
 let lastWavUrl = null;
+let selectedVoiceId = 1; // default: Quỳnh Anh (clearest tones)
 
 async function ensureAudio() {
   if (!audioCtx) {
@@ -214,8 +229,17 @@ worker.onmessage = ({ data }) => {
     $("dot").classList.add("ready");
     $("progBar").style.width = "100%";
     $("statusText").textContent = `Ready (${data.fromCache ? "cached" : "downloaded"}: fetch ${(data.fetchMs / 1000).toFixed(2)}s · session ${(data.sessionMs / 1000).toFixed(2)}s · warmup ${(data.warmupMs / 1000).toFixed(2)}s)`;
-    $("runtimeInfo").textContent = `Model: ${(data.modelBytes / 1e6).toFixed(2)} MB · WASM 1T`;
+    $("runtimeInfo").textContent = `Model: ${(data.modelBytes / 1e6).toFixed(2)} MB · ${data.hasVoiceId ? "3 Voices" : "1 Voice (v0.1)"} · WASM 1T`;
     $("mCold").textContent = `${(data.loadMs / 1000).toFixed(2)} s`;
+    for (const btn of document.querySelectorAll(".voice-btn")) {
+      btn.disabled = !data.hasVoiceId && Number(btn.dataset.voice) !== 0;
+    }
+    if (!data.hasVoiceId) {
+      selectedVoiceId = 0;
+      for (const btn of document.querySelectorAll(".voice-btn")) {
+        btn.classList.toggle("active", Number(btn.dataset.voice) === 0);
+      }
+    }
     $("speakBtn").disabled = false;
   } else if (data.type === "chunk") {
     if (data.id !== runId) return;
@@ -256,6 +280,16 @@ for (const chip of document.querySelectorAll(".chip")) {
   chip.onclick = () => { $("textInput").value = chip.dataset.text; };
 }
 
+for (const btn of document.querySelectorAll(".voice-btn")) {
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    selectedVoiceId = Number(btn.dataset.voice);
+    for (const b of document.querySelectorAll(".voice-btn")) {
+      b.classList.toggle("active", b === btn);
+    }
+  };
+}
+
 $("speakBtn").onclick = async () => {
   await ensureAudio();
   stopPlayback();
@@ -270,6 +304,7 @@ $("speakBtn").onclick = async () => {
     type: "speak",
     id: runId,
     text: $("textInput").value,
+    voiceId: selectedVoiceId,
     speed: Number($("speed").value),
     pitchShift: Number($("pitch").value),
     pause: Number($("pause").value),
