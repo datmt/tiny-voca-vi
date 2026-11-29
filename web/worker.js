@@ -17,12 +17,23 @@ function postStatus(text, progress = null) {
   postMessage({ type: "status", text, progress });
 }
 
+function isLocalHost() {
+  try {
+    const h = self.location.hostname;
+    return h === "localhost" || h === "127.0.0.1" || h.startsWith("192.168.") || h.startsWith("10.") || h.startsWith("100.");
+  } catch (_) {
+    return false;
+  }
+}
+
 async function fetchModelWithCache(url) {
+  const remoteUrl = HF_FALLBACK_MAP[url] || url;
+  const targetUrl = isLocalHost() ? url : remoteUrl;
   let cache = null;
   try {
     if (typeof caches !== "undefined") {
       cache = await caches.open(CACHE_NAME);
-      const hit = await cache.match(url);
+      const hit = await cache.match(targetUrl);
       if (hit) {
         postStatus("Loading cached model...", 1.0);
         return { bytes: new Uint8Array(await hit.arrayBuffer()), fromCache: true };
@@ -33,12 +44,12 @@ async function fetchModelWithCache(url) {
   }
 
   postStatus("Downloading model...", 0.0);
-  let resp = await fetch(url);
-  if (!resp.ok && HF_FALLBACK_MAP[url]) {
+  let resp = await fetch(targetUrl, targetUrl.startsWith("http") ? { credentials: "omit" } : undefined);
+  if (!resp.ok && targetUrl !== remoteUrl) {
     postStatus("Fetching model from Hugging Face...", 0.0);
-    resp = await fetch(HF_FALLBACK_MAP[url]);
+    resp = await fetch(remoteUrl, { credentials: "omit" });
   }
-  if (!resp.ok) throw new Error(`Failed to fetch ${url}: HTTP ${resp.status}`);
+  if (!resp.ok) throw new Error(`Failed to fetch ${targetUrl}: HTTP ${resp.status}`);
   const total = Number(resp.headers.get("content-length")) || 0;
   let bytes;
   if (!resp.body || !total) {
@@ -59,7 +70,7 @@ async function fetchModelWithCache(url) {
     for (const p of parts) { bytes.set(p, off); off += p.length; }
   }
   if (cache) {
-    cache.put(url, new Response(bytes, { headers: { "content-type": "application/octet-stream" } })).catch(() => {});
+    cache.put(targetUrl, new Response(bytes, { headers: { "content-type": "application/octet-stream" } })).catch(() => {});
   }
   return { bytes, fromCache: false };
 }

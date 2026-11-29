@@ -2,6 +2,8 @@
 
 Ultra-lightweight (**4.5M–4.66M parameters**, **8.7–10 MB Brotli**, **24 kHz mono**) Northern Vietnamese Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
 
+- **Live Browser Demo (GitHub Pages):** [datmt.github.io/tiny-voca-vi](https://datmt.github.io/tiny-voca-vi/)
+- **Live Browser Demo (Hugging Face Space):** [huggingface.co/spaces/datmt24/tiny-voca-vi](https://huggingface.co/spaces/datmt24/tiny-voca-vi)
 - **Pretrained weights (Apache-2.0):** [huggingface.co/datmt24/tiny-voca-vi](https://huggingface.co/datmt24/tiny-voca-vi)
 - **Design docs:** [prd.md](prd.md) · [architecture.md](architecture.md)
 
