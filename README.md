@@ -35,7 +35,7 @@ Evaluated free-running from raw Vietnamese text with `vinai/PhoWhisper-medium` (
 
 ## Core Highlights
 
-- **Zero-dependency `< 12 KB` Vietnamese G2P (`web/g2p.js` & `src/tiny_voca_vi/g2p.py`):** Rule-based Northern (*miền Bắc*) orthographic G2P + normalizer (numbers, decimals, `%`, dates, VND) with bit-for-bit Python/JS parity and zero binary dictionary download.
+- **Zero-dependency `~10 KB` (gzipped) Vietnamese G2P (`web/g2p.js` & `src/tiny_voca_vi/g2p.py`):** Rule-based Northern (*miền Bắc*) orthographic G2P + normalizer (numbers, decimals, `%`, dates, currencies, units, abbreviations, common English words) with bit-for-bit Python/JS parity and zero binary dictionary download.
 - **Fast on 1 CPU thread:** `RTF = 0.0125` (~80× real time on native 1-thread ARM64), ~3 s cold start on Android over local Wi-Fi, offline caching via Cache Storage.
 - **Zero `DFT` ONNX ops:** Harmonic analysis + iSTFT synthesis exported as fixed `conv1d` / `conv_transpose1d` kernels + FP16 weight/kernel storage (`Cast(FP16→FP32)` compute) for full WASM SIMD compatibility.
 - **Deterministic controls:** `voice_id` (`0/1/2`), `speed` (`0.7–1.5×`), `pitchShift` (`-4` to `+4` semitones), and `pause` (`0.5–2.0×`) directly inside the ONNX graph.

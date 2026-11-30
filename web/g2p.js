@@ -1,5 +1,5 @@
 // Deterministic rule-based Northern (Hanoi) Vietnamese text normalizer, G2P, and chunker.
-// Bit-for-bit mirror of src/tiny_voca_vi/g2p.py (< 10 KB, zero binary dictionary).
+// Bit-for-bit mirror of src/tiny_voca_vi/g2p.py (~10 KB gzipped, zero binary dictionary).
 // Works in classic Web Workers (self.TinyVocaG2P), browser window, and Node.
 
 (function (root) {
