@@ -10,7 +10,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from .lexicon import ABBREV, CURRENCY, ENGLISH, LETTERS, PER_WORDS, SYLLABLE_RE, SYMBOL_CURRENCY, UNITS
+from .lexicon import ABBREV, CURRENCY, ENGLISH, F_CLOSED, F_CODA, F_ONSET, F_SILENT_E, F_VOWELS, LETTERS, PER_WORDS, SYLLABLE_RE, SYMBOL_CURRENCY, UNITS
 
 # Non-syllabic / pause-capable tokens (tone_id=0, syl_pos=3)
 SPECIALS = ["<pad>", "<bos>", "<eos>", "<sp>", ",", ".", "?", "!", ";", ":", "—"]
@@ -198,6 +198,158 @@ def _frac(digits: str) -> str:
     return number_to_words(int(digits))
 
 
+_F_BASE = {"ø": "o", "æ": "e", "œ": "e", "ß": "s", "ł": "l", "ð": "đ", "þ": "t", "ı": "i"}
+_F_V = "aăâeêioôơuưy"
+_TONE_MARK = ["", "", "\u0300", "\u0301", "\u0309", "\u0303", "\u0323"]
+
+
+def _add_tone(syl: str, tone: int) -> str:
+    if tone < 2:
+        return syl
+    vs = [i for i, ch in enumerate(syl) if ch in _F_V]
+    if syl.startswith("qu") and len(vs) > 1:
+        vs = vs[1:]
+    i = vs[0]
+    for j in vs:  # quality-marked vowel carries the tone
+        if syl[j] in "ăâêôơư":
+            i = j
+    if len(vs) > 1 and syl[vs[0]] in "ou" and syl[vs[1]] in "aey" and i == vs[0]:
+        i = vs[1]
+    return unicodedata.normalize("NFC", syl[: i + 1] + _TONE_MARK[tone] + syl[i + 1:])
+
+
+def respell_foreign(word: str) -> tuple[str, bool] | None:
+    """Split a non-Vietnamese word into syllables and respell each one in Vietnamese: Opasada -> "ô pa sa đa".
+    Returns (text, clean) where clean means every consonant fitted without inserted or dropped sounds."""
+    chars: list[tuple[str, int]] = []  # (base letter, tone)
+    for ch in unicodedata.normalize("NFC", word.lower()):
+        base, tone = strip_tone(ch)
+        if base not in F_ONSET and base not in _F_V:
+            base = _F_BASE.get(base) or unicodedata.normalize("NFD", base)[:1]
+        if base in _F_V:
+            chars.append((base, tone))
+        elif base in F_ONSET:
+            chars.append((base, 1))
+    plain = "".join(c for c, _ in chars)
+    if len(chars) > 3 and chars[-1][1] == 1 and re.search(F_SILENT_E, plain) and any(c in _F_V for c in plain[:-1]):
+        chars = chars[:-1]
+    # collapse doubled consonants (Anna, Buddha)
+    chars = [c for i, c in enumerate(chars) if not (i and c[0] == chars[i - 1][0] and c[0] not in _F_V)]
+    text = "".join(c for c, _ in chars)
+    # segment into vowel nuclei ("V", spelling, tone) and consonant units ("C", unit)
+    segs: list[tuple[str, str, int]] = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        nxt_v = i + 1 < n and text[i + 1] in _F_V
+        if ch in _F_V and not (ch == "y" and nxt_v and (not segs or segs[-1][0] == "V")):
+            two = text[i: i + 2]
+            # w/y only glide into the vowel before a consonant or the word end
+            ok = len(two) == 2 and two in F_VOWELS and not (two[1] in "wy" and i + 2 < n and text[i + 2] in _F_V) and not (two == "ie" and i + 2 < n) and not (two == "ea" and i + 2 == n)
+            size = 2 if ok else 1
+            segs.append(("V", F_VOWELS[text[i: i + size]], max(t for _, t in chars[i: i + size])))
+            i += size
+            continue
+        for size in (4, 3, 2, 1):
+            unit = text[i: i + size]
+            if len(unit) == size and unit in F_ONSET:
+                break
+        if unit == "qu" and not (i + 2 < n and text[i + 2] in _F_V):
+            unit = "q"
+        if unit == "gi" and not (i + 2 < n and text[i + 2] in _F_V):
+            unit = "g"
+        if unit == "c" and i + 1 < n and text[i + 1] in "eêiy":
+            unit = "ç"
+        segs.append(("C", unit, 1))
+        i += 1 if unit in ("q", "ç") else len(unit)
+    if not any(k == "V" for k, _, _ in segs):
+        return None
+
+    if sum(k == "V" for k, _, _ in segs) > 1:  # accents in multi-syllable foreign words are not Vietnamese tones
+        segs = [(k, v, 1) for k, v, _ in segs]
+    clean = True
+    syls: list[list] = []  # [onset, nucleus, coda, tone]
+    pending: list[str] = []
+
+    def weak(u: str) -> None:
+        o = F_ONSET[u]
+        syls.append(["", "i", "", 1] if o == "y" else ["", "u", "", 1] if o == "w" else ["c" if o == "k" else o, "ơ", "", 2])
+
+    for kind, val, tone in segs:
+        if kind == "C":
+            pending.append(val)
+            continue
+        onset = pending.pop() if pending else ""
+        if pending and syls and syls[-1][2] == "":
+            first = pending.pop(0)
+            syls[-1][2] = F_CODA.get(first, "")
+            if syls[-1][2] == "":
+                clean = False
+            if syls[-1][2] in ("m", "n", "ng") and onset not in ("r", "l"):  # Windsor -> uyn sô
+                rest = [u for u in pending if u not in ("d", "t", "p")]
+                clean = clean and len(rest) == len(pending)
+                pending = rest
+        # leftovers become weak syllables (Brazil -> bờ ra)
+        for u in pending:
+            weak(u)
+            clean = False
+        pending = []
+        o = F_ONSET[onset] if onset else ""
+        if o == "y":
+            if val != "i":
+                syls.append(["", "i", "", 1])
+            o = ""
+        elif o == "w":
+            glide = {"a": "oa", "ai": "oai", "ê": "oe", "i": "uy", "u": "u", "ây": "uây"}.get(val)
+            o, val = ("", glide) if glide else ("v", val)
+        elif o == "g" and val[0] in "eêi":
+            o = "gh"
+        elif o == "qu" and val[0] == "u":
+            o = "k"
+        syls.append([o, val, "", tone])
+    if pending:
+        first = pending.pop(0)
+        if first == "r" and syls[-1][1] == "ê":  # -er
+            syls[-1][1] = "ơ"
+        elif first != "r":
+            syls[-1][2] = F_CODA.get(first, "")
+            clean = clean and bool(syls[-1][2])
+        if pending:
+            clean = False
+
+    out = []
+    for o, v, c, tone in syls:
+        if c:
+            if len(v) == 1 or v in ("oa", "oe", "uy"):
+                v = F_CLOSED.get(v, v)
+                if v[-1] in "iy" or v == "ê":
+                    c = {"ng": "nh", "c": "ch"}.get(c, c)
+                elif c == "nh" and v[-1] not in "ae":
+                    c = "n"
+            else:
+                c, clean = "", False
+        if c in ("p", "t", "c", "ch") and tone not in (3, 6):
+            tone = 3
+        out.append(_add_tone(o + v + c, tone))
+    return " ".join(out), clean
+
+
+def _read_unknown(w: str) -> str:
+    """Last resort for a word that is neither in the lexicon nor a Vietnamese syllable."""
+    if _is_syllable(w) or len(w) < 2:
+        return w
+    r = respell_foreign(w)
+    if r:
+        return r[0]
+    if len(w) <= 4 and all(strip_tone(ch)[0] in LETTERS for ch in w.lower()):  # no vowel: Vn, km
+        return " ".join(LETTERS[strip_tone(ch)[0]] for ch in w.lower())
+    return w
+
+
+def _one_word(w: str) -> str:
+    return ABBREV.get(w) or ENGLISH.get(w.lower()) or _read_unknown(w)
+
+
 def _expand_words(s: str) -> str:
     """Abbreviations, English words and unknown all-caps acronyms -> Vietnamese syllables."""
     shouting = not any(ch.islower() for ch in s)
@@ -213,14 +365,24 @@ def _expand_words(s: str) -> str:
         if low in ENGLISH:
             return ENGLISH[low]
         if w.isupper() and len(w) <= 6 and not _is_syllable(w):
+            r = respell_foreign(w) if len(w) >= 4 else None
+            if r and r[1]:  # pronounceable: SALA, HOSE
+                return r[0]
             return " ".join(LETTERS.get(strip_tone(ch)[0], ch) for ch in low)
-        return w
+        parts = re.findall(r"[A-ZĐ]?[^A-ZĐ]+|[A-ZĐ]+(?![^A-ZĐ])", w)
+        if len(parts) > 1 and len(w) > 4 and "".join(parts) == w and all(len(p) > 1 for p in parts):  # VnExpress
+            return " ".join(_one_word(p) for p in parts)
+        return _read_unknown(w)
     return _WORD.sub(_one, s)
 
 
 def normalize_text(text: str) -> str:
     """Rule-based Northern Vietnamese text normalization for numbers, %, currency, dates."""
     s = unicodedata.normalize("NFC", text)
+    # look-alikes of Đ/đ (Icelandic eth, African D) and invisible characters
+    s = re.sub("[\u00d0\u0189]", "Đ", s)
+    s = re.sub("[\u00f0\u0256]", "đ", s)
+    s = re.sub("[\u00ad\u200b-\u200d\u2060\ufeff]", "", s)
     s = s.replace("…", ".").replace("–", "—").replace("“", "").replace("”", "").replace('"', "")
     # Dates dd/mm/yyyy (avoid doubling "ngày" if already preceded by "ngày ")
     def _date(m: re.Match) -> str:

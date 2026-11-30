@@ -32,6 +32,10 @@ CASES = {
     "UBND tỉnh": "ủy ban nhân dân tỉnh", "GDP tăng 8,05%": "gi đi pi tăng tám phẩy không năm phần trăm",
     "COVID-19": "cô vít mười chín", "dùng AI": "dùng ây ai", "AI ĐÓ": "AI ĐÓ", "ai đó": "ai đó", "XYZ rồi": "ích i dét rồi",
     "TIN NÓNG": "TIN NÓNG", "và/hoặc": "và/hoặc", "5G mới": "năm giê mới", "Facebook": "phây búc",
+    "\u00d0ại chúng": "Đại chúng", "\u00f0ại": "đại", "\u00d0\u00d4NG": "ĐÔNG", "100.000\u00f0": "một trăm nghìn đồng", "Vi\u200bệt": "Việt",
+    "Opasada": "ô pa sa đa", "sala": "sa la", "SALA": "sa la", "Pleiku": "pờ lây ku", "Đắk Lắk": "đắc lắc", "Québec": "quê béc",
+    "Kyoto": "ki ô tô", "Daniel": "đa ni en", "Korea": "kô rê a", "Windsor": "uyn sô", "Boston": "bốt tôn", "VnExpress": "vê nờ éc pờ rét",
+    "Giovanni": "dô va ni", "Yamaha": "i a ma ha", "Buddha": "bu đa", "xoong": "xoong",
     "50.000 VND": "năm mươi nghìn đồng", "1.250 điểm": "một nghìn hai trăm năm mươi điểm", "ngày 5/3/2024": "ngày năm tháng ba năm hai nghìn không trăm hai mươi tư",
 }
 for t, want in CASES.items():
@@ -39,11 +43,23 @@ for t, want in CASES.items():
     if got != want:
         fails.append(f"{t!r}: got {got!r}, want {want!r}")
 
+from tiny_voca_vi.g2p import respell_foreign
+import random
+rng = random.Random(0)
+fuzz = ["".join(rng.choice("aeiouyaeioubcdđfghjklmnpqrstvwxzéñüôđ") for _ in range(rng.randint(2, 11))) for _ in range(4000)]
+for w in fuzz:
+    r = respell_foreign(w)
+    for x in (r[0].split() if r else []):
+        if not _is_syllable(x):
+            fails.append(f"respell {w!r}: bad syllable {x!r}")
+fails = fails[:20]
 # parity corpus: cases + every lexicon key in contexts + plain Vietnamese (ordinary text must be unchanged by the new stage)
 corpus = list(CASES) + [f"{p}{k}{s}" for tab in ("CURRENCY", "UNITS", "ABBREV", "ENGLISH") for k in getattr(L, tab) for p, s in (("", ""), ("giá 12,5 ", " nhé."), ("3", "/kg"))]
 extra = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 plain = [x for x in extra.read_text(encoding="utf-8").splitlines() if x.strip()] if extra else []
-corpus += plain
+corpus += plain + fuzz
+idem = [t for t in corpus if normalize_text(normalize_text(t)) != normalize_text(t)]
+print("not idempotent:", len(idem), [(normalize_text(t), normalize_text(normalize_text(t))) for t in idem[:8]])
 with tempfile.TemporaryDirectory() as d:
     f = Path(d) / "c.json"; f.write_text(json.dumps(corpus), encoding="utf-8")
     for mod, load in (("g2p.js", "require(p)"), ("g2p.ts", "await import(p)")):

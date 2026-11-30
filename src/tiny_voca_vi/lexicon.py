@@ -56,7 +56,7 @@ km=ki lô mét; kg=ki lô gam; cm=xen ti mét; mm=mi li mét; ml=mi li lít; kWh
 # Common English words (lower-case lookup). None may be a valid Vietnamese syllable.
 ENGLISH = _pairs("""
 ounce=ao xơ; ounces=ao xơ; pound=pao; pounds=pao; inch=in; inches=in; feet=phít; foot=phít; mile=mai; miles=mai; gallon=ga lông; barrel=ba reo; yard=da; euro=ơ rô; euros=ơ rô; dollar=đô la; dollars=đô la; cent=xen; cents=xen; yen=yên; won=uôn; bitcoin=bít coi; bitcoins=bít coi; ethereum=ê thơ ri âm; crypto=cờ ríp tô; blockchain=bờ lóc chen; token=tô cần
-online=on lai; offline=óp lai; website=oép sai; web=oép; wifi=oai phai; gmail=gi meo; clip=cờ líp; livestream=lai sờ trim; stream=sờ trim; podcast=pót cát; blog=bờ lóc; smartphone=sờ mát phôn; laptop=láp tóp; computer=com piu tơ; tablet=táp lét; chip=chíp; robot=rô bốt; app=áp; software=sóp oe; server=sơ vơ; cloud=cờ lao; data=đa ta; startup=sờ tát ấp; marketing=ma két tinh; sale=seo; sales=seo; shop=sóp; shopping=sóp ping; show=sâu; showroom=sâu rum; studio=sờ tu đi ô; casino=ca xi nô; resort=ri sót; homestay=hôm sờ tây; hotel=hô teo; tour=tua; visa=vi da; taxi=tắc xi; container=công ten nơ; logistics=lô gít tích; golf=gôn; tennis=ten nít; marathon=ma ra tông; game=gêm; games=gêm; gamer=gêm mơ; fan=phan; fans=phan; hot=hót; trend=tren; style=sờ tai; stress=sờ trét; vaccine=vắc xin; virus=vi rút; vitamin=vi ta min; protein=pờ rô tê in; calo=ca lo; cafe=cà phê; pizza=pi da; hamburger=hăm bơ gơ; cocktail=cốc teo; album=an bum; radio=ra đi ô; list=lít; top=tóp; file=phai; link=linh; click=cờ lích; chat=chát; check=chéc; test=tét; team=tim; leader=li đơ; manager=me ni gờ; deadline=đét lai; meeting=mít tinh; okay=âu kê; ok=âu kê; hello=hê lô; bye=bai; photo=phô tô; photocopy=phô tô cóp pi
+online=on lai; offline=óp lai; website=oép sai; web=oép; wifi=oai phai; gmail=gi meo; clip=cờ líp; livestream=lai sờ trim; stream=sờ trim; podcast=pót cát; blog=bờ lóc; smartphone=sờ mát phôn; laptop=láp tóp; computer=com piu tơ; tablet=táp lét; chip=chíp; robot=rô bốt; app=áp; software=sóp oe; server=sơ vơ; cloud=cờ lao; data=đa ta; startup=sờ tát ấp; marketing=ma két tinh; sale=seo; sales=seo; shop=sóp; shopping=sóp ping; show=sâu; showroom=sâu rum; studio=sờ tu đi ô; casino=ca xi nô; resort=ri sót; homestay=hôm sờ tây; hotel=hô teo; tour=tua; visa=vi da; taxi=tắc xi; container=công ten nơ; logistics=lô gít tích; golf=gôn; tennis=ten nít; marathon=ma ra tông; game=gêm; games=gêm; gamer=gêm mơ; fan=phan; fans=phan; hot=hót; trend=tren; style=sờ tai; stress=sờ trét; vaccine=vắc xin; virus=vi rút; vitamin=vi ta min; protein=pờ rô tê in; calo=ca lo; cafe=cà phê; pizza=pi da; hamburger=hăm bơ gơ; cocktail=cốc teo; album=an bum; radio=ra đi ô; list=lít; top=tóp; file=phai; link=linh; click=cờ lích; chat=chát; check=chéc; test=tét; team=tim; leader=li đơ; manager=me ni gờ; deadline=đét lai; meeting=mít tinh; okay=âu kê; ok=âu kê; mr=mít tơ; mrs=mít xít; dr=đốc tơ; mc=mác; st=xanh; hello=hê lô; bye=bai; photo=phô tô; photocopy=phô tô cóp pi
 facebook=phây búc; google=gu gồ; youtube=diu túp; tiktok=tích tóc; zalo=da lô; twitter=tuýt tơ; instagram=in sờ ta gam; microsoft=mai cờ rô sóp; apple=áp pồ; iphone=ai phôn; ipad=ai pát; android=an đờ roi; samsung=sam sung; windows=uyn đâu; tesla=tét la; amazon=a ma dôn; netflix=nét phờ lích; chatgpt=chát gi pi ti; messenger=mét sen gơ; telegram=te lê gam; shopee=sóp pi; grab=gờ ráp; honda=hon đa; toyota=tô ô ta; vinfast=vin phát; vingroup=vin gờ rúp; vietcombank=việt com banh; techcombank=tếch com banh
 singapore=sinh ga po; malaysia=ma lai xi a; indonesia=in đô nê xi a; campuchia=cam pu chia; philippines=phi líp pin; australia=ô xờ trây li a; canada=ca na đa; brazil=bờ ra xin; argentina=ác hen ti na; ukraine=u cờ rai na; israel=ít xa ra en; iran=i ran; washington=oa sinh tơn; london=luân đôn; paris=pa ri; tokyo=tô ki ô; new=niu; york=óc; trump=trăm; donald=đô nan; biden=bai đừn; putin=pu tin
 """)
@@ -70,5 +70,25 @@ a=a; b=bê; c=xê; d=đê; đ=đê; e=e; f=ép; g=giê; h=hát; i=i; j=gi; k=ca;
 SYLLABLE_RE = (
     "^(?:ngh|ng|nh|ch|tr|th|ph|kh|gh|gi|qu|[bcdđghklmnprstvx])?"
     "(?:(?:uyê|iê|yê|ươ|uô|oa|oă|oe|uâ|uê|uơ|uy|[aăâeêioôơuưy])(?:ng|nh|ch|[mnptc])?"
-    "|iêu|yêu|ươi|ươu|uôi|oai|oay|oao|oeo|uây|uya|uyu|ai|ay|ây|oi|ôi|ơi|ui|ưi|ao|au|âu|eo|êu|iu|ưu|ia|ua|ưa|uê|uơ)$"
+    "|iêu|yêu|ươi|ươu|uôi|oai|oay|oao|oeo|uây|uya|uyu|ai|ay|ây|oi|ôi|ơi|ui|ưi|ao|au|âu|eo|êu|iu|ưu|ia|ua|ưa|uê|uơ|oo(?:ng|c))$"
 )
+
+# ---- generic foreign-word reader (syllable splitter) tables
+F_VOWELS = _pairs("""
+a=a; ă=ă; â=â; e=ê; ê=ê; i=i; o=ô; ô=ô; ơ=ơ; u=u; ư=ư; y=i
+ai=ai; ay=ai; au=au; aw=o; ao=ao; aa=a; ei=ây; ey=ây; ee=i; eu=êu; ew=iu; oi=ôi; oy=ôi; oo=u; ou=u; ow=âu; ui=ui; uu=u; ii=i; ie=i; ea=i
+""")
+# vowel spelling when a consonant closes the syllable
+F_CLOSED = _pairs("ê=e")
+# consonant spelling units (longest first) -> Vietnamese onset
+F_ONSET = _pairs("""
+tch=ch; sch=s; tsch=ch; gi=d; ch=ch; sh=s; th=th; ph=ph; kh=kh; gh=gh; ng=ng; nh=nh; tr=tr; ck=k; qu=qu; wh=w; zh=d; dh=đ; bh=b; rh=r; ts=x; tz=x; cz=x; sz=x
+b=b; c=k; ç=x; d=đ; đ=đ; f=ph; g=g; h=h; j=d; k=k; l=l; m=m; n=n; p=p; q=k; r=r; s=s; t=t; v=v; w=w; x=x; y=y; z=d
+""")
+# the same units closing a syllable (missing = silent)
+F_CODA = _pairs("""
+m=m; n=n; ng=ng; nh=nh; p=p; b=p; f=p; v=p; ph=p; bh=p; t=t; d=t; đ=t; dh=t; s=t; z=t; th=t; sh=t; ch=t; tch=t; sch=t; tsch=t; ts=t; tz=t; cz=t; sz=t; zh=t; j=t; ç=t; gi=t
+c=c; k=c; ck=c; g=c; gh=c; kh=c; q=c; x=c; l=n; r=c
+""")
+# unstressed final -e is silent after these English-looking endings
+F_SILENT_E = "(?:c|g|v|ll|tl|ak|it|id|in|il|ir|ur|ar|iz|as|am|yp|at)e$"
