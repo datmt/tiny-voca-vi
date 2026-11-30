@@ -10,6 +10,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from .lexicon import ABBREV, CURRENCY, ENGLISH, LETTERS, PER_WORDS, SYLLABLE_RE, SYMBOL_CURRENCY, UNITS
+
 # Non-syllabic / pause-capable tokens (tone_id=0, syl_pos=3)
 SPECIALS = ["<pad>", "<bos>", "<eos>", "<sp>", ",", ".", "?", "!", ";", ":", "—"]
 PUNCTUATION = {",", ".", "?", "!", ";", ":", "—"}
@@ -142,6 +144,80 @@ def number_to_words(n: int) -> str:
     return str(n)
 
 
+_L = "A-Za-zÀ-ỹ"
+_alt = lambda keys: "|".join(re.escape(k) for k in sorted(keys, key=lambda k: (-len(k), k)))
+_NUM = r"\d+(?:[.,]\d+)*"
+_MAG = "nghìn|ngàn|triệu|tỷ|tỉ"
+_CUR_PRE = re.compile(rf"(?:US)?([{''.join(SYMBOL_CURRENCY)}])\s?({_NUM})(\s(?:{_MAG})(?:\s(?:{_MAG}))*(?![{_L}]))?")
+_CUR_SUF = re.compile(rf"(?<=\d)\s?([{''.join(SYMBOL_CURRENCY)}])")
+_SLASH = re.compile(rf"([{_L}°²³$€£¥₫]+)\s?/\s?({_alt(list(UNITS) + list(ENGLISH) + PER_WORDS)})(?![{_L}\d²³])")
+_PAIR = re.compile(rf"(?<![{_L}])({_alt(CURRENCY)})\s?/\s?({_alt(CURRENCY)})(?![{_L}])")
+_TIME = re.compile(rf"(?<![\d.,])(\d{{1,2}})[hg](\d{{2}})?(?![{_L}\d])")
+_UNIT = re.compile(rf"(?<=\d)\s?({_alt(UNITS)})(?![{_L}\d²³])")
+_TITLE = re.compile(rf"(?<![{_L}])(TP|Tp|PGS|GS|TS|ThS|BS|KTS|LS|NSND|NSƯT)\.\s?(?=[{_L}])")
+_WORD = re.compile(rf"[{_L}]+")
+_SYLL = re.compile(SYLLABLE_RE)
+
+
+def _is_syllable(word: str) -> bool:
+    return bool(_SYLL.match(strip_tone(word)[0]))
+
+
+def _expand_symbols(s: str) -> str:
+    """Currency signs, times, units and slashes -> words (digits untouched)."""
+    def _cur(m: re.Match) -> str:
+        num = m.group(2)
+        if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?", num):  # English style $1,250.50
+            num = num.replace(",", "\0").replace(".", ",").replace("\0", ".")
+        return f"{num}{m.group(3) or ''} {SYMBOL_CURRENCY[m.group(1)]}"
+    s = _CUR_PRE.sub(_cur, s)
+    s = _CUR_SUF.sub(lambda m: " " + SYMBOL_CURRENCY[m.group(1)], s)
+    s = _PAIR.sub(lambda m: f"{CURRENCY[m.group(1)]} {CURRENCY[m.group(2)]}", s)
+
+    def _slash(m: re.Match) -> str:
+        left, right = m.group(1), m.group(2)
+        if left not in UNITS and left not in CURRENCY and left not in ("đ", "đồng", "la", "rô", "Anh", "yên", "tệ"):
+            return m.group(0)
+        if left + "/" + right in UNITS:
+            return m.group(0)
+        word = " trên " if left in UNITS else " một "
+        return left + word + (UNITS.get(right) or ENGLISH.get(right) or right)
+    s = _SLASH.sub(_slash, s)
+    s = _TIME.sub(lambda m: f"{m.group(1)} giờ" + (f" {m.group(2)}" if m.group(2) and int(m.group(2)) else ""), s)
+    s = _UNIT.sub(lambda m: " " + UNITS[m.group(1)], s)
+    s = re.sub(r"(?<!\d)(?<!\d\.)(\d+)\.(\d{1,2})(?![\d.,])", lambda m: f"{m.group(1)} chấm {_frac(m.group(2))}", s)
+    s = re.sub(r"(?<=[A-Za-zĐ])-?(?=\d)|(?<=\d)(?=[A-Za-zĐ])", " ", s)
+    s = re.sub(r"(?<![A-Za-zÀ-ỹ])TP\.?\s?HCM(?![A-Za-zÀ-ỹ])", ABBREV["TPHCM"], s)
+    return _TITLE.sub(lambda m: ABBREV[m.group(1)] + " ", s)
+
+
+def _frac(digits: str) -> str:
+    """Decimal part; leading zeros and long fractions are read digit by digit."""
+    if digits.startswith("0") or len(digits) > 2:
+        return " ".join(DIGITS_VI[int(c)] for c in digits)
+    return number_to_words(int(digits))
+
+
+def _expand_words(s: str) -> str:
+    """Abbreviations, English words and unknown all-caps acronyms -> Vietnamese syllables."""
+    shouting = not any(ch.islower() for ch in s)
+
+    def _one(m: re.Match) -> str:
+        w = m.group(0)
+        if not (shouting and _is_syllable(w)):
+            if w in CURRENCY:
+                return CURRENCY[w]
+            if w in ABBREV:
+                return ABBREV[w]
+        low = w.lower()
+        if low in ENGLISH:
+            return ENGLISH[low]
+        if w.isupper() and len(w) <= 6 and not _is_syllable(w):
+            return " ".join(LETTERS.get(strip_tone(ch)[0], ch) for ch in low)
+        return w
+    return _WORD.sub(_one, s)
+
+
 def normalize_text(text: str) -> str:
     """Rule-based Northern Vietnamese text normalization for numbers, %, currency, dates."""
     s = unicodedata.normalize("NFC", text)
@@ -154,12 +230,13 @@ def normalize_text(text: str) -> str:
         return f"{head}{number_to_words(d)} tháng {number_to_words(mo)} năm {number_to_words(y)}"
     s = re.sub(r"(?i)(ngày\s+)?\b(\d{1,2})/(\d{1,2})/(\d{4})\b", _date, s)
 
+    s = _expand_symbols(s)
+
     # Percentages like 4,5% or 10%
     def _pct(m: re.Match) -> str:
         whole = int(m.group(1).replace(".", ""))
         if m.group(2):
-            frac = " ".join(DIGITS_VI[int(c)] for c in m.group(2)) if len(m.group(2)) > 2 else number_to_words(int(m.group(2)))
-            return f"{number_to_words(whole)} phẩy {frac} phần trăm"
+            return f"{number_to_words(whole)} phẩy {_frac(m.group(2))} phần trăm"
         return f"{number_to_words(whole)} phần trăm"
     s = re.sub(r"\b(\d+(?:\.\d{3})*)(?:,(\d+))?%", _pct, s)
 
@@ -172,8 +249,7 @@ def normalize_text(text: str) -> str:
     # Decimal numbers like 4,5
     def _dec(m: re.Match) -> str:
         whole = int(m.group(1).replace(".", ""))
-        frac = number_to_words(int(m.group(2)))
-        return f"{number_to_words(whole)} phẩy {frac}"
+        return f"{number_to_words(whole)} phẩy {_frac(m.group(2))}"
     s = re.sub(r"\b(\d+(?:\.\d{3})*),(\d+)\b", _dec, s)
 
     # Plain integers (with optional thousand dots 1.250)
@@ -184,6 +260,7 @@ def normalize_text(text: str) -> str:
         return number_to_words(int(raw))
     s = re.sub(r"\b\d{1,3}(?:\.\d{3})+\b|\b\d+\b", _int, s)
 
+    s = _expand_words(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
