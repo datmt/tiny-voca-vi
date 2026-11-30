@@ -235,6 +235,17 @@ class HNVocosHead(nn.Module):
         return wave * audible
 
 
+# Minimum frames (10.67 ms each) for punctuation inside an utterance; teacher voices often skip these pauses.
+MIN_PAUSE_FRAMES = {",": 15, ":": 17, ";": 19, "—": 19, ".": 28, "?": 28, "!": 28}
+
+
+def min_pause_table() -> torch.Tensor:
+    t = torch.zeros(len(SYMBOLS))
+    for s, f in MIN_PAUSE_FRAMES.items():
+        t[SYMBOLS.index(s)] = f
+    return t
+
+
 class TinyVocaVi(nn.Module):
     def __init__(self, c: ViModelConfig = ViModelConfig()):
         super().__init__()
@@ -364,9 +375,10 @@ def _istft_envelope_rows(window: torch.Tensor, hop: int) -> tuple[torch.Tensor, 
 class TinyVocaViExportable(nn.Module):
     """Single-utterance ONNX wrapper (zero DFT ops, float32-safe phase accumulator)."""
 
-    def __init__(self, model: TinyVocaVi):
+    def __init__(self, model: TinyVocaVi, min_pause: bool = False):
         super().__init__()
         self.model = model
+        self.register_buffer("min_pause", min_pause_table() if min_pause else None, persistent=False)
         c = model.config
         window = model.vocoder.window
         self.register_buffer("synth_kernel", _synthesis_kernel(window), persistent=False)
@@ -459,6 +471,10 @@ class TinyVocaViExportable(nn.Module):
         prev = F.pad(cum[:, :-1], (1, 0), value=0)
         durations = (cum - prev).clamp_min(0)
         durations = torch.where(~is_sil, durations.clamp_min(1), durations)
+        if self.min_pause is not None:  # every mark except the final one
+            floor = torch.round(self.min_pause[phoneme_ids] * pause / speed).long()
+            inner = torch.cat((torch.ones_like(floor[:, 2:]), torch.zeros_like(floor[:, :2])), dim=1)
+            durations = torch.maximum(durations, floor * inner)
 
         ends = durations.cumsum(1)
         total = ends[0, -1]

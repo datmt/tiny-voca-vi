@@ -249,10 +249,10 @@ def lr_schedule(step: int, base_lr: float, warmup: int, total_steps: int) -> flo
     return base_lr * (0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * p)))
 
 
-def export_and_bench_onnx(model: TinyVocaVi, out_dir: Path) -> dict:
+def export_and_bench_onnx(model: TinyVocaVi, out_dir: Path, min_pause: bool = False) -> dict:
     cpu_m = TinyVocaVi(model.config).eval()
     cpu_m.load_state_dict({k: v.cpu() for k, v in model.state_dict().items()})
-    exp = TinyVocaViExportable(cpu_m).eval()
+    exp = TinyVocaViExportable(cpu_m, min_pause=min_pause).eval()
 
     utt = phonemize("Tổng Bí thư, Chủ tịch nước Tô Lâm khẳng định Việt Nam ủng hộ và tin tưởng Campuchia sẽ tổ chức thành công Hội nghị cấp cao Pháp ngữ lần thứ hai mươi.")
     inp = (
@@ -281,7 +281,8 @@ def export_and_bench_onnx(model: TinyVocaVi, out_dir: Path) -> dict:
     t0 = time.perf_counter()
     sess = ort.InferenceSession(str(fp16_p), sess_options=opts, providers=["CPUExecutionProvider"])
     load_ms = (time.perf_counter() - t0) * 1000.0
-    feed = {k: v.numpy() for k, v in zip(in_names, inp)}
+    graph_inputs = {i.name for i in sess.get_inputs()}  # voice_id is pruned when n_voices == 1
+    feed = {k: v.numpy() for k, v in zip(in_names, inp) if k in graph_inputs}
 
     with torch.no_grad():
         pt_a, pt_d = exp(*inp)

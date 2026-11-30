@@ -51,7 +51,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>TinyVoca-Vi <span class="badge">v0.2 · 4.77M params</span> <span class="badge">3 Voices</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
+  <h1>TinyVoca-Vi <span class="badge">v0.2.1 · 4.77M params</span> <span class="badge">3 Voices</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
   <p class="sub">Northern Vietnamese neural TTS (3 female voices in 1 ONNX file, voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + ~12 KB (gzipped) rule-based G2P. No server, no Python.</p>
 
   <div class="card">
@@ -59,6 +59,7 @@
       <div><span id="dot" class="dot"></span><span id="statusText">Starting worker...</span></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <select id="modelSelect" style="background:#10141c;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px;">
+          <option value="./assets/tiny-voca-vi-v0.2.1.onnx">v0.2.1 (better pauses and p sounds · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.onnx">v0.2 HN-Vocos (3 voices · echo-free · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi.onnx">v0.1 Vocos-1M (Mai Anh only · 13.8 MB)</option>
           <option value="./assets/tiny-voca-vi-512.onnx">v0.1 512-pt Vocos (Mai Anh only · 10.5 MB)</option>

@@ -317,11 +317,39 @@
     });
   }
 
+  // Turn layout and brackets into punctuation the model can pause on.
+  function pauseMarks(s) {
+    const low = (ch) => ch !== "" && ch.toLowerCase() === ch && ch.toUpperCase() !== ch;
+    s = s.replaceAll("\r\n", "\n").replaceAll("\r", "\n").trim();
+    s = s.replace(/(?:^|(?<=\n))[ \t]*[-*•+–—][ \t]+/g, "•");
+    if (s.startsWith("•")) s = s.slice(1);
+    s = s.replace(/([^\s•])([ \t]*\n[\s•]*)([^\s•])/g, (_, prev, brk, nxt) => {
+      if (".,;:?!—…".includes(prev)) return prev + " " + nxt;
+      return prev + (low(nxt) && brk.split("\n").length === 2 && !brk.includes("•") ? " " : ". ") + nxt;
+    });
+    s = s.replace(/•/g, " ");
+    s = s.replace(/(?<![A-Za-zÀ-ỹ])[vV]\.\s?[vV]\.?(?![A-Za-zÀ-ỹ])/g, "vân vân");
+    s = s.replace(/(?:…|\.{2,})(\s*)(\S?)/g, (_, _w, n) => (n ? (low(n) ? ", " : ". ") + n : "."));
+    s = s.replace(/(?<![A-Za-zÀ-ỹ])([A-ZĐ])\.(?=\s?[A-ZĐ])/g, "$1 ");
+    s = s.replace(/(?<=\s)[-–—](?=\s)/g, "—");
+    s = s.replace(/(?<![\p{L}\p{N}_.,/–—-])([0-9]+(?:[.,][0-9]+)*)\s?[-–]\s?([0-9]+(?:[.,][0-9]+)*)(?![\p{L}\p{N}_/–—-]|[.,][0-9])/gu, (m, a, b) =>
+      Number(a.replaceAll(".", "").replaceAll(",", ".")) < Number(b.replaceAll(".", "").replaceAll(",", ".")) ? `${a} đến ${b}` : m);
+    s = s.replace(/\s*[(\[{]\s*/g, ", ");
+    s = s.replace(/\s*[)\]}]/g, ",");
+    s = s.replace(/\s+([,.;:?!])/g, "$1");
+    s = s.replace(/,(?:\s*,)+/g, ",");
+    s = s.replace(/,\s*([.;:?!—])/g, "$1");
+    s = s.replace(/([.;:?!—])\s*,/g, "$1");
+    s = s.replace(/,(?=[^\s\d])/g, ", ");
+    return s.replace(/^[,\s]+/, "");
+  }
+
   function normalizeText(text) {
     let s = text.normalize("NFC")
       .replace(/[\u00d0\u0189]/g, "Đ").replace(/[\u00f0\u0256]/g, "đ")
       .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "")
-      .replaceAll("…", ".").replaceAll("–", "—")
+      ;
+    s = pauseMarks(s).replaceAll("–", "—")
       .replaceAll("“", "").replaceAll("”", "").replaceAll('"', "");
     s = s.replace(/(ngày\s+)?\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/gi, (_, p, d, mo, y) =>
       `${p || "ngày "}${numberToWords(Number(d))} tháng ${numberToWords(Number(mo))} năm ${numberToWords(Number(y))}`);
@@ -333,8 +361,8 @@
       }
       return `${numberToWords(whole)} phần trăm`;
     });
-    s = s.replace(/\b(\d+(?:\.\d{3})*)\s?(?:đ|VND|VNĐ)(?![A-Za-zÀ-ỹà-ỹ])/g, (_, w) =>
-      `${numberToWords(Number(w.replaceAll(".", "")))} đồng`);
+    s = s.replace(/(?<![\d.,])(\d+(?:\.\d{3})*)(?:,(\d+))?\s?(?:đ|VND|VNĐ)(?![A-Za-zÀ-ỹà-ỹ])/g, (_, w, f) =>
+      `${numberToWords(Number(w.replaceAll(".", "")))}${f ? " phẩy " + fracWords(f) : ""} đồng`);
     s = s.replace(/\b(\d+(?:\.\d{3})*),(\d+)\b/g, (_, w, f) =>
       `${numberToWords(Number(w.replaceAll(".", "")))} phẩy ${fracWords(f)}`);
     s = s.replace(/\b\d{1,3}(?:\.\d{3})+\b|\b\d+\b/g, (m) => {

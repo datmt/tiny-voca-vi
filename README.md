@@ -1,6 +1,6 @@
-# TinyVoca-Vi (v0.2)
+# TinyVoca-Vi (v0.2.1)
 
-Ultra-lightweight (**4.77M parameters**, **12.37 MB Brotli**, **3 Northern Vietnamese female voices in ONE ONNX file**, **24 kHz mono**) Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
+Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **3 Northern Vietnamese female voices in ONE ONNX file**, **24 kHz mono**) Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
 
 - **Live Browser Demo (GitHub Pages):** [datmt.github.io/tiny-voca-vi](https://datmt.github.io/tiny-voca-vi/)
 - **Live Browser Demo (Hugging Face Space):** [huggingface.co/spaces/datmt24/tiny-voca-vi](https://huggingface.co/spaces/datmt24/tiny-voca-vi)
@@ -8,6 +8,14 @@ Ultra-lightweight (**4.77M parameters**, **12.37 MB Brotli**, **3 Northern Vietn
 - **Design docs:** [prd.md](prd.md) · [architecture.md](architecture.md) · [v0.2_plan.md](v0.2_plan.md)
 
 ---
+
+## What's New in v0.2.1
+
+- **Pauses in the right places:** punctuation inside a sentence now gets a minimum pause in the ONNX graph (comma 160 ms, inner full stop 300 ms, scaled by `pause` and `speed`). In v0.2 *Quỳnh Anh* skipped about half of all commas. Brackets, spaced dashes, line breaks, `...`, `v.v.`, initials and number ranges are handled in the text front-end, and the demo adds a gap between sentences.
+- **Clear *p* sounds (*Sa Pa*, *Paris*, *pound*):** fine-tuned on 0.8 h of p-rich speech (v0.2's *Quỳnh Anh* data had 6 *p* onsets). A phoneme recognizer hears *p* as *p* on held-out sentences: *Quỳnh Anh* 28% → 85%, *Mai Anh* 41% → 81%, *Trúc Ly* 61% → 87%.
+- **Reads abbreviations, currencies, units, English and foreign words:** `4.000 USD/ounce`, `UBND TP.HCM`, `10h30`, *Opasada*, and the look-alike `Ð`.
+- **Tones, stated plainly:** on the 48-word test *Quỳnh Anh* scores 79.2% (v0.2: 87.5%), *Trúc Ly* 91.7% (85.4%), *Mai Anh* 75.0% (77.1%). On a wider test (same 48 words, 3 carrier sentences, 2 recognizers) they score 86.6% / 84.0% / 79.5% against 84.2% / 83.0% / 81.9%, so we see no clear change overall.
+- **Known limits:** long sentences without punctuation get no breath; *Trúc Ly* has a 7–8% word error rate on the general sentences in both versions.
 
 ## What's New in v0.2
 
@@ -27,7 +35,8 @@ Evaluated free-running from raw Vietnamese text with `vinai/PhoWhisper-medium` (
 
 | Release / Variant | Voices | Params | ONNX FP16 (Raw / Brotli) | Native 1T RTF | Minimal-Pair Tone Acc (48 pairs) | Notes |
 |---|---:|---:|---:|---:|---:|---|
-| **`v0.2-hnvocos`** *(recommended)* | **3** | **4.77M** | `14.32 MB` / `12.37 MB` | **`0.0125`** (~80× RT) | **87.5%** (*Quỳnh Anh*) · **85.4%** (*Trúc Ly*) · **77.1%** (*Mai Anh*) | Echo-free `HN-Vocos`, `0.16%` general CER (*Quỳnh Anh*), `dur_exact=True`, `has_dft=False` |
+| **`v0.2.1-hnvocos`** *(recommended)* | **3** | **4.77M** | `14.32 MB` / `12.39 MB` | **`0.0125`** (~80× RT) | 79.2% (*Quỳnh Anh*) · 91.7% (*Trúc Ly*) · 75.0% (*Mai Anh*); wider test 86.6 / 84.0 / 79.5% | Minimum pauses, clear *p*, `0.09%` CER (*Quỳnh Anh*) |
+| `v0.2-hnvocos` | **3** | **4.77M** | `14.32 MB` / `12.37 MB` | **`0.0125`** (~80× RT) | **87.5%** (*Quỳnh Anh*) · **85.4%** (*Trúc Ly*) · **77.1%** (*Mai Anh*) | Echo-free `HN-Vocos`, `0.16%` general CER (*Quỳnh Anh*), `dur_exact=True`, `has_dft=False` |
 | `v0.1-1024` | 1 | 4.66M | `13.84 MB` / `9.99 MB` | `0.0098` (~102× RT) | `79.2%` (*Mai Anh*) | `0.00%` general CER; mild hall echo |
 | `v0.1-512` | 1 | 4.55M | `10.46 MB` / `8.74 MB` | `0.0086` (~116× RT) | `70.8%` (*Mai Anh*) | `0.20%` general CER; smallest v0.1 |
 

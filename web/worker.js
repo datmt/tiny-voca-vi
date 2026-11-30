@@ -2,13 +2,14 @@
 const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
 importScripts(ORT_CDN + "ort.wasm.min.js", "./g2p.js");
 
-const MODEL_URL = "./assets/tiny-voca-vi-v0.2.onnx";
+const MODEL_URL = "./assets/tiny-voca-vi-v0.2.1.onnx";
 const HF_FALLBACK_MAP = {
+  "./assets/tiny-voca-vi-v0.2.1.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.1-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi-v0.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.1-1024-fp16.onnx",
   "./assets/tiny-voca-vi-512.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.1-512-fp16.onnx",
 };
-const CACHE_NAME = "tiny-voca-vi-v0.2.1";
+const CACHE_NAME = "tiny-voca-vi-v0.2.1-p";
 const SAMPLE_RATE = 24000;
 
 let session = null;
@@ -183,8 +184,12 @@ async function speak({ id, text, voiceId = 1, speed = 1.0, pitchShift = 0.0, pau
   for (let i = 0; i < utts.length; i++) {
     if (currentRunId !== id) return; // cancelled
     const utt = utts[i];
-    const { audio, inferMs } = await runChunk(utt, { voiceId, speed, pitchShift, pause });
+    const { audio: speech, inferMs } = await runChunk(utt, { voiceId, speed, pitchShift, pause });
     if (currentRunId !== id) return;
+    // Gap after a sentence (chunks already end with ~100 ms of silence)
+    const gapSec = i + 1 < utts.length && /[.!?]$/.test(chunks[i]) ? 0.25 * pause / speed : 0;
+    const audio = new Float32Array(speech.length + Math.round(gapSec * SAMPLE_RATE));
+    audio.set(speech);
 
     const audioSec = audio.length / SAMPLE_RATE;
     totalInferMs += inferMs;

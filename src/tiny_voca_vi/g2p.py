@@ -376,6 +376,40 @@ def _expand_words(s: str) -> str:
     return _WORD.sub(_one, s)
 
 
+def _pause_marks(s: str) -> str:
+    """Turn layout and brackets into punctuation the model can pause on."""
+    low = lambda ch: ch != "" and ch.lower() == ch and ch.upper() != ch
+
+    def _line(m: re.Match) -> str:
+        prev, nxt = m.group(1), m.group(3)
+        if prev in ".,;:?!—…":
+            return prev + " " + nxt
+        # a single break before a lower-case letter is a wrapped line, not a new sentence
+        return prev + (" " if low(nxt) and m.group(2).count("\n") == 1 and "•" not in m.group(2) else ". ") + nxt
+    s = s.replace("\r\n", "\n").replace("\r", "\n").strip()
+    s = re.sub(r"(?:^|(?<=\n))[ \t]*[-*•+–—][ \t]+", "•", s)
+    s = s[1:] if s.startswith("•") else s
+    s = re.sub(r"([^\s•])([ \t]*\n[\s•]*)([^\s•])", _line, s)
+    s = re.sub(r"[•]", " ", s)
+    s = re.sub(r"(?<![A-Za-zÀ-ỹ])[vV]\.\s?[vV]\.?(?![A-Za-zÀ-ỹ])", "vân vân", s) if re.search(r"[vV]\.\s?[vV]", s) else s
+    s = re.sub(r"(?:…|\.{2,})(\s*)(\S?)", lambda m: (", " if low(m.group(2)) else ". ") + m.group(2) if m.group(2) else ".", s)
+    s = re.sub(r"(?<![A-Za-zÀ-ỹ])([A-ZĐ])\.(?=\s?[A-ZĐ])", r"\1 ", s)
+    s = re.sub(r"(?<=\s)[-–—](?=\s)", "—", s)
+
+    def _range(m: re.Match) -> str:
+        a, b = float(m.group(1).replace(".", "").replace(",", ".")), float(m.group(2).replace(".", "").replace(",", "."))
+        return f"{m.group(1)} đến {m.group(2)}" if a < b else m.group(0)
+    s = re.sub(r"(?<![\w.,/–—-])(\d+(?:[.,]\d+)*)\s?[-–]\s?(\d+(?:[.,]\d+)*)(?![\w/–—-]|[.,]\d)", _range, s)
+    s = re.sub(r"\s*[(\[{]\s*", ", ", s)
+    s = re.sub(r"\s*[)\]}]", ",", s)
+    s = re.sub(r"\s+([,.;:?!])", r"\1", s)
+    s = re.sub(r",(?:\s*,)+", ",", s)
+    s = re.sub(r",\s*([.;:?!—])", r"\1", s)
+    s = re.sub(r"([.;:?!—])\s*,", r"\1", s)
+    s = re.sub(r",(?=[^\s\d])", ", ", s)
+    return re.sub(r"^[,\s]+", "", s)
+
+
 def normalize_text(text: str) -> str:
     """Rule-based Northern Vietnamese text normalization for numbers, %, currency, dates."""
     s = unicodedata.normalize("NFC", text)
@@ -383,7 +417,8 @@ def normalize_text(text: str) -> str:
     s = re.sub("[\u00d0\u0189]", "Đ", s)
     s = re.sub("[\u00f0\u0256]", "đ", s)
     s = re.sub("[\u00ad\u200b-\u200d\u2060\ufeff]", "", s)
-    s = s.replace("…", ".").replace("–", "—").replace("“", "").replace("”", "").replace('"', "")
+    s = _pause_marks(s)
+    s = s.replace("–", "—").replace("“", "").replace("”", "").replace('"', "")
     # Dates dd/mm/yyyy (avoid doubling "ngày" if already preceded by "ngày ")
     def _date(m: re.Match) -> str:
         prefix = m.group(1) or ""
@@ -405,8 +440,8 @@ def normalize_text(text: str) -> str:
     # Currency 50.000đ or 50.000 VND (negative lookahead for Vietnamese letters so "1.250 điểm" is not matched)
     def _vnd(m: re.Match) -> str:
         val = int(m.group(1).replace(".", ""))
-        return f"{number_to_words(val)} đồng"
-    s = re.sub(r"\b(\d+(?:\.\d{3})*)\s?(?:đ|VND|VNĐ)(?![A-Za-zÀ-ỹà-ỹ])", _vnd, s)
+        return number_to_words(val) + (f" phẩy {_frac(m.group(2))}" if m.group(2) else "") + " đồng"
+    s = re.sub(r"(?<![\d.,])(\d+(?:\.\d{3})*)(?:,(\d+))?\s?(?:đ|VND|VNĐ)(?![A-Za-zÀ-ỹà-ỹ])", _vnd, s)
 
     # Decimal numbers like 4,5
     def _dec(m: re.Match) -> str:
