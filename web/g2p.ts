@@ -108,8 +108,10 @@ const CURRENCY: Record<string, string> = {"USD": "đô la Mỹ", "EUR": "ơ rô"
 const SYMBOL_CURRENCY: Record<string, string> = {"$": "đô la", "€": "ơ rô", "£": "bảng Anh", "¥": "yên", "₫": "đồng", "₩": "uôn", "฿": "bạt"};
 const UNITS: Record<string, string> = {"km/h": "ki lô mét trên giờ", "kmh": "ki lô mét trên giờ", "km²": "ki lô mét vuông", "km2": "ki lô mét vuông", "m²": "mét vuông", "m2": "mét vuông", "cm²": "xen ti mét vuông", "cm2": "xen ti mét vuông", "m³": "mét khối", "m3": "mét khối", "cm³": "xen ti mét khối", "cm3": "xen ti mét khối", "km": "ki lô mét", "m": "mét", "dm": "đề xi mét", "cm": "xen ti mét", "mm": "mi li mét", "nm": "na nô mét", "kg": "ki lô gam", "g": "gam", "mg": "mi li gam", "l": "lít", "ml": "mi li lít", "mL": "mi li lít", "ha": "héc ta", "s": "giây", "h": "giờ", "°C": "độ xê", "°F": "độ ép", "ºC": "độ xê", "°": "độ", "kW": "ki lô oát", "MW": "mê ga oát", "GW": "gi ga oát", "kWh": "ki lô oát giờ", "MWh": "mê ga oát giờ", "W": "oát", "V": "vôn", "Hz": "héc", "kHz": "ki lô héc", "MHz": "mê ga héc", "GHz": "gi ga héc", "KB": "ki lô bai", "MB": "mê ga bai", "GB": "gi ga bai", "TB": "tê ra bai", "Mbps": "mê ga bít trên giây", "Gbps": "gi ga bít trên giây", "kcal": "ki lô ca lo", "cal": "ca lo", "oz": "ao xơ", "lb": "pao", "lbs": "pao", "ft": "phít", "mph": "dặm trên giờ"};
 const PER_WORDS: string[] = ["lượng", "chỉ", "thùng", "giờ", "phút", "giây", "ngày", "tuần", "tháng", "quý", "năm", "người", "lít", "tấn", "tạ", "kg", "cổ phiếu", "suất", "căn", "lần", "học sinh", "đêm", "vé", "chiếc"];
-const ABBREV: Record<string, string> = {"TP": "thành phố", "Tp": "thành phố", "TPHCM": "thành phố Hồ Chí Minh", "HCM": "Hồ Chí Minh", "HN": "Hà Nội", "VN": "Việt Nam", "TW": "trung ương", "TƯ": "trung ương", "UBND": "ủy ban nhân dân", "HĐND": "hội đồng nhân dân", "MTTQ": "mặt trận tổ quốc", "UBTVQH": "ủy ban thường vụ quốc hội", "CSGT": "cảnh sát giao thông", "PCCC": "phòng cháy chữa cháy", "CHXHCN": "cộng hòa xã hội chủ nghĩa", "GS": "giáo sư", "PGS": "phó giáo sư", "TS": "tiến sĩ", "ThS": "thạc sĩ", "BS": "bác sĩ", "KTS": "kiến trúc sư", "LS": "luật sư", "NSND": "nghệ sĩ nhân dân", "NSƯT": "nghệ sĩ ưu tú", "ĐBQH": "đại biểu quốc hội", "BHXH": "bảo hiểm xã hội", "BHYT": "bảo hiểm y tế", "BHTN": "bảo hiểm thất nghiệp", "GTGT": "giá trị gia tăng", "TNCN": "thu nhập cá nhân", "TNHH": "trách nhiệm hữu hạn", "CTCP": "công ty cổ phần", "DN": "doanh nghiệp", "HTX": "hợp tác xã", "BĐS": "bất động sản", "NHNN": "ngân hàng nhà nước", "TTCK": "thị trường chứng khoán", "KCN": "khu công nghiệp", "THPT": "trung học phổ thông", "THCS": "trung học cơ sở", "ĐH": "đại học", "CĐ": "cao đẳng", "CLB": "câu lạc bộ", "HLV": "huấn luyện viên", "HCV": "huy chương vàng", "HCB": "huy chương bạc", "HCĐ": "huy chương đồng", "SVĐ": "sân vận động", "ĐT": "điện thoại", "SĐT": "số điện thoại", "CMND": "chứng minh nhân dân", "CCCD": "căn cước công dân", "GPLX": "giấy phép lái xe", "KTX": "ký túc xá", "GD": "giáo dục", "BV": "bệnh viện", "ATTP": "an toàn thực phẩm", "ATGT": "an toàn giao thông", "QL": "quốc lộ", "TNGT": "tai nạn giao thông", "NXB": "nhà xuất bản", "BTV": "biên tập viên", "PV": "phóng viên", "MC": "em xi", "NLĐ": "người lao động", "AI": "ây ai", "IT": "ai ti", "CEO": "xi i âu", "CFO": "xi ép âu", "GDP": "gi đi pi", "GNP": "gi en pi", "CPI": "xi pi ai", "FDI": "ép đi ai", "ODA": "âu đi ây", "IPO": "ai pi âu", "ETF": "i ti ép", "FED": "phét", "Fed": "phét", "IMF": "ai em ép", "WB": "ngân hàng thế giới", "WTO": "đáp liu ti âu", "WHO": "đáp liu ếch âu", "UN": "liên hợp quốc", "EU": "i iu", "US": "iu ét", "USA": "iu ét ây", "UK": "iu cây", "UAE": "iu ây i", "UAV": "iu ây vi", "NATO": "na tô", "ASEAN": "a xê an", "UNESCO": "u nét cô", "UNICEF": "iu ni xép", "FIFA": "phi pha", "UEFA": "u ê pha", "AFF": "ây ép ép", "AFC": "ây ép xi", "VAR": "va", "NASA": "na xa", "OPEC": "ô pếch", "APEC": "a péc", "CIA": "xi ai ây", "FBI": "ép bi ai", "PR": "pi a", "VIP": "víp", "SMS": "ét em ét", "PIN": "pin", "SIM": "xim", "ATM": "ây ti em", "OTP": "âu ti pi", "QR": "quy rờ", "GPS": "gi pi ét", "USB": "iu ét bi", "PC": "pi xi", "TV": "ti vi", "LED": "lét", "CPU": "xi pi iu", "GPU": "gi pi iu", "RAM": "ram", "URL": "iu a eo", "PDF": "pi đi ép", "CD": "xi đi", "DVD": "đi vi đi", "ID": "ai đi", "TOEIC": "tô ích", "VAT": "vát", "ISO": "i sô", "DNA": "đi en ây", "ADN": "a đê en", "HIV": "hát i vê", "AIDS": "ết", "COVID": "cô vít", "Covid": "cô vít", "VTV": "vê tê vê", "VOV": "vê ô vê", "KOL": "cây âu eo", "ESG": "i ét gi", "SUV": "ét iu vi", "SJC": "ét gi xi", "PNJ": "pi en gi", "DOJI": "đô gi", "VIB": "vê i bê", "FPT": "ép pê tê", "HSBC": "hát ét bê xê", "km": "ki lô mét", "kg": "ki lô gam", "cm": "xen ti mét", "mm": "mi li mét", "ml": "mi li lít", "kWh": "ki lô oát giờ"};
-const ENGLISH: Record<string, string> = {"ounce": "ao xơ", "ounces": "ao xơ", "pound": "pao", "pounds": "pao", "inch": "in", "inches": "in", "feet": "phít", "foot": "phít", "mile": "mai", "miles": "mai", "gallon": "ga lông", "barrel": "ba reo", "yard": "da", "euro": "ơ rô", "euros": "ơ rô", "dollar": "đô la", "dollars": "đô la", "cent": "xen", "cents": "xen", "yen": "yên", "won": "uôn", "bitcoin": "bít coi", "bitcoins": "bít coi", "ethereum": "ê thơ ri âm", "crypto": "cờ ríp tô", "blockchain": "bờ lóc chen", "token": "tô cần", "online": "on lai", "offline": "óp lai", "website": "oép sai", "web": "oép", "wifi": "oai phai", "gmail": "gi meo", "clip": "cờ líp", "livestream": "lai sờ trim", "stream": "sờ trim", "podcast": "pót cát", "blog": "bờ lóc", "smartphone": "sờ mát phôn", "laptop": "láp tóp", "computer": "com piu tơ", "tablet": "táp lét", "chip": "chíp", "robot": "rô bốt", "app": "áp", "software": "sóp oe", "server": "sơ vơ", "cloud": "cờ lao", "data": "đa ta", "startup": "sờ tát ấp", "marketing": "ma két tinh", "sale": "seo", "sales": "seo", "shop": "sóp", "shopping": "sóp ping", "show": "sâu", "showroom": "sâu rum", "studio": "sờ tu đi ô", "casino": "ca xi nô", "resort": "ri sót", "homestay": "hôm sờ tây", "hotel": "hô teo", "tour": "tua", "visa": "vi da", "taxi": "tắc xi", "container": "công ten nơ", "logistics": "lô gít tích", "golf": "gôn", "tennis": "ten nít", "marathon": "ma ra tông", "game": "gêm", "games": "gêm", "gamer": "gêm mơ", "fan": "phan", "fans": "phan", "hot": "hót", "trend": "tren", "style": "sờ tai", "stress": "sờ trét", "vaccine": "vắc xin", "virus": "vi rút", "vitamin": "vi ta min", "protein": "pờ rô tê in", "calo": "ca lo", "cafe": "cà phê", "pizza": "pi da", "hamburger": "hăm bơ gơ", "cocktail": "cốc teo", "album": "an bum", "radio": "ra đi ô", "list": "lít", "top": "tóp", "file": "phai", "link": "linh", "click": "cờ lích", "chat": "chát", "check": "chéc", "test": "tét", "team": "tim", "leader": "li đơ", "manager": "me ni gờ", "deadline": "đét lai", "meeting": "mít tinh", "okay": "âu kê", "ok": "âu kê", "mr": "mít tơ", "mrs": "mít xít", "dr": "đốc tơ", "mc": "mác", "st": "xanh", "hello": "hê lô", "bye": "bai", "photo": "phô tô", "photocopy": "phô tô cóp pi", "facebook": "phây búc", "google": "gu gồ", "youtube": "diu túp", "tiktok": "tích tóc", "zalo": "da lô", "twitter": "tuýt tơ", "instagram": "in sờ ta gam", "microsoft": "mai cờ rô sóp", "apple": "áp pồ", "iphone": "ai phôn", "ipad": "ai pát", "android": "an đờ roi", "samsung": "sam sung", "windows": "uyn đâu", "tesla": "tét la", "amazon": "a ma dôn", "netflix": "nét phờ lích", "chatgpt": "chát gi pi ti", "messenger": "mét sen gơ", "telegram": "te lê gam", "shopee": "sóp pi", "grab": "gờ ráp", "honda": "hon đa", "toyota": "tô ô ta", "vinfast": "vin phát", "vingroup": "vin gờ rúp", "vietcombank": "việt com banh", "techcombank": "tếch com banh", "singapore": "sinh ga po", "malaysia": "ma lai xi a", "indonesia": "in đô nê xi a", "campuchia": "cam pu chia", "philippines": "phi líp pin", "australia": "ô xờ trây li a", "canada": "ca na đa", "brazil": "bờ ra xin", "argentina": "ác hen ti na", "ukraine": "u cờ rai na", "israel": "ít xa ra en", "iran": "i ran", "washington": "oa sinh tơn", "london": "luân đôn", "paris": "pa ri", "tokyo": "tô ki ô", "new": "niu", "york": "óc", "trump": "trăm", "donald": "đô nan", "biden": "bai đừn", "putin": "pu tin"};
+const ABBREV: Record<string, string> = {"TP": "thành phố", "Tp": "thành phố", "TPHCM": "thành phố Hồ Chí Minh", "HCM": "Hồ Chí Minh", "HN": "Hà Nội", "VN": "Việt Nam", "TW": "trung ương", "TƯ": "trung ương", "UBND": "ủy ban nhân dân", "HĐND": "hội đồng nhân dân", "MTTQ": "mặt trận tổ quốc", "UBTVQH": "ủy ban thường vụ quốc hội", "CSGT": "cảnh sát giao thông", "PCCC": "phòng cháy chữa cháy", "CHXHCN": "cộng hòa xã hội chủ nghĩa", "GS": "giáo sư", "PGS": "phó giáo sư", "TS": "tiến sĩ", "ThS": "thạc sĩ", "BS": "bác sĩ", "KTS": "kiến trúc sư", "LS": "luật sư", "NSND": "nghệ sĩ nhân dân", "NSƯT": "nghệ sĩ ưu tú", "ĐBQH": "đại biểu quốc hội", "BHXH": "bảo hiểm xã hội", "BHYT": "bảo hiểm y tế", "BHTN": "bảo hiểm thất nghiệp", "GTGT": "giá trị gia tăng", "TNCN": "thu nhập cá nhân", "TNHH": "trách nhiệm hữu hạn", "CTCP": "công ty cổ phần", "DN": "doanh nghiệp", "HTX": "hợp tác xã", "BĐS": "bất động sản", "NHNN": "ngân hàng nhà nước", "TTCK": "thị trường chứng khoán", "KCN": "khu công nghiệp", "THPT": "trung học phổ thông", "THCS": "trung học cơ sở", "ĐH": "đại học", "CĐ": "cao đẳng", "CLB": "câu lạc bộ", "HLV": "huấn luyện viên", "HCV": "huy chương vàng", "HCB": "huy chương bạc", "HCĐ": "huy chương đồng", "SVĐ": "sân vận động", "ĐT": "điện thoại", "SĐT": "số điện thoại", "CMND": "chứng minh nhân dân", "CCCD": "căn cước công dân", "GPLX": "giấy phép lái xe", "KTX": "ký túc xá", "GD": "giáo dục", "BV": "bệnh viện", "ATTP": "an toàn thực phẩm", "ATGT": "an toàn giao thông", "QL": "quốc lộ", "TNGT": "tai nạn giao thông", "NXB": "nhà xuất bản", "BTV": "biên tập viên", "PV": "phóng viên", "MC": "em xi", "NLĐ": "người lao động", "AI": "ây ai", "IT": "ai ti", "CEO": "xi i âu", "CFO": "xi ép âu", "GDP": "gi đi pi", "GNP": "gi en pi", "CPI": "xi pi ai", "FDI": "ép đi ai", "ODA": "âu đi ây", "IPO": "ai pi âu", "ETF": "i ti ép", "FED": "phét", "Fed": "phét", "IMF": "ai em ép", "WB": "ngân hàng thế giới", "WTO": "đáp liu ti âu", "WHO": "đáp liu ếch âu", "UN": "liên hợp quốc", "EU": "i iu", "US": "iu ét", "USA": "iu ét ây", "UK": "iu cây", "UAE": "iu ây i", "UAV": "iu ây vi", "NATO": "na tô", "ASEAN": "a xê an", "UNESCO": "u nét cô", "UNICEF": "iu ni xép", "FIFA": "phi pha", "UEFA": "u ê pha", "AFF": "ây ép ép", "AFC": "ây ép xi", "VAR": "va", "NASA": "na xa", "OPEC": "ô pếch", "APEC": "a péc", "CIA": "xi ai ây", "FBI": "ép bi ai", "PR": "pi a", "VIP": "víp", "SMS": "ét em ét", "PIN": "pin", "SIM": "xim", "ATM": "ây ti em", "OTP": "âu ti pi", "QR": "quy rờ", "GPS": "gi pi ét", "USB": "iu ét bi", "PC": "pi xi", "TV": "ti vi", "LED": "lét", "CPU": "xi pi iu", "GPU": "gi pi iu", "RAM": "ram", "URL": "iu a eo", "PDF": "pi đi ép", "CD": "xi đi", "DVD": "đi vi đi", "ID": "ai đi", "TOEIC": "tô ích", "VAT": "vát", "ISO": "i sô", "DNA": "đi en ây", "ADN": "a đê en", "HIV": "hát i vê", "AIDS": "ết", "COVID": "cô vít", "Covid": "cô vít", "VTV": "vê tê vê", "VOV": "vê ô vê", "KOL": "cây âu eo", "ESG": "i ét gi", "SUV": "ét iu vi", "HOSE": "hô xê", "SJC": "ét gi xi", "PNJ": "pi en gi", "DOJI": "đô gi", "VIB": "vê i bê", "FPT": "ép pê tê", "HSBC": "hát ét bê xê", "km": "ki lô mét", "kg": "ki lô gam", "cm": "xen ti mét", "mm": "mi li mét", "ml": "mi li lít", "kWh": "ki lô oát giờ"};
+const ENGLISH: Record<string, string> = {"ounce": "ao xơ", "ounces": "ao xơ", "pound": "pao", "pounds": "pao", "inch": "in", "inches": "in", "feet": "phít", "foot": "phít", "mile": "mai", "miles": "mai", "gallon": "ga lông", "barrel": "ba reo", "yard": "da", "euro": "ơ rô", "euros": "ơ rô", "dollar": "đô la", "dollars": "đô la", "cent": "xen", "cents": "xen", "yen": "yên", "won": "uôn", "bitcoin": "bít coi", "bitcoins": "bít coi", "ethereum": "ê thơ ri âm", "crypto": "cờ ríp tô", "blockchain": "bờ lóc chen", "token": "tô cần", "online": "on lai", "offline": "óp lai", "website": "oép sai", "web": "oép", "wifi": "oai phai", "gmail": "gi meo", "clip": "cờ líp", "livestream": "lai sờ trim", "stream": "sờ trim", "podcast": "pót cát", "blog": "bờ lóc", "smartphone": "sờ mát phôn", "laptop": "láp tóp", "computer": "com piu tơ", "tablet": "táp lét", "chip": "chíp", "robot": "rô bốt", "app": "áp", "software": "sóp oe", "server": "sơ vơ", "cloud": "cờ lao", "data": "đa ta", "startup": "sờ tát ấp", "marketing": "'ma két tinh", "sale": "seo", "sales": "seo", "shop": "sóp", "shopping": "sóp ping", "show": "sâu", "showroom": "sâu rum", "studio": "sờ tu đi ô", "casino": "ca 'xi nô", "resort": "ri 'sót", "homestay": "hôm sờ tây", "hotel": "hô 'teo", "tour": "tua", "visa": "vi da", "taxi": "tắc xi", "container": "công ten nơ", "logistics": "lô gít tích", "golf": "gôn", "tennis": "ten nít", "marathon": "ma ra tông", "game": "gêm", "games": "gêm", "gamer": "gêm mơ", "fan": "phan", "fans": "phan", "hot": "hót", "trend": "tren", "style": "sờ tai", "stress": "sờ trét", "vaccine": "vắc xin", "virus": "vi rút", "vitamin": "vi ta min", "protein": "pờ rô tê in", "calo": "ca lo", "cafe": "cà phê", "pizza": "pi da", "hamburger": "hăm bơ gơ", "cocktail": "cốc teo", "album": "an bum", "radio": "ra đi ô", "list": "lít", "top": "tóp", "file": "phai", "link": "linh", "click": "cờ lích", "chat": "chát", "check": "chéc", "test": "tét", "team": "tim", "leader": "li đơ", "manager": "'me ni gờ", "deadline": "đét lai", "meeting": "mít tinh", "okay": "âu 'kê", "ok": "âu 'kê", "mr": "mít tơ", "mrs": "mít xít", "dr": "đốc tơ", "mc": "mác", "st": "xanh", "hello": "hê lô", "bye": "bai", "photo": "phô tô", "photocopy": "phô tô cóp pi", "facebook": "phây búc", "google": "gu gồ", "youtube": "diu túp", "tiktok": "tích tóc", "zalo": "da lô", "twitter": "tuýt tơ", "instagram": "in sờ ta gam", "microsoft": "mai cờ rô sóp", "apple": "áp pồ", "iphone": "'ai -phôn", "ipad": "ai pát", "android": "an đờ roi", "samsung": "sam sung", "windows": "uyn đâu", "tesla": "tét la", "amazon": "a ma dôn", "netflix": "nét phờ lích", "chatgpt": "chát gi pi ti", "messenger": "'mét sen gơ", "telegram": "te lê gam", "shopee": "sóp pi", "grab": "gờ ráp", "honda": "hon đa", "toyota": "tô ô ta", "vinfast": "vin phát", "vingroup": "vin gờ rúp", "vietcombank": "việt com banh", "techcombank": "tếch com banh", "singapore": "sinh ga po", "malaysia": "ma lai xi a", "indonesia": "in đô nê xi a", "campuchia": "cam pu chia", "philippines": "phi líp pin", "australia": "ô xờ trây li a", "canada": "ca na đa", "brazil": "bờ ra xin", "argentina": "ác hen ti na", "ukraine": "u cờ rai na", "israel": "ít xa ra en", "iran": "i ran", "washington": "'oa sinh tơn", "london": "luân đôn", "paris": "pa ri", "tokyo": "tô ki ô", "new": "niu", "york": "óc", "trump": "trăm", "donald": "đô nan", "biden": "bai đừn", "schwarzenegger": "'soát dơ ne gơ", "putin": "pu tin", "josé": "hô xê", "video": "vi đê ô", "videos": "vi đê ô", "internet": "in tơ nét", "email": "i meo", "emails": "i meo", "ebook": "i búc", "tech": "tếch", "dont": "đôn", "cant": "can", "isnt": "i dần", "doesnt": "đa dần", "didnt": "đít đần", "wont": "uôn", "hanoi": "hà nội", "vietnam": "việt nam", "saigon": "sài gòn", "danang": "đà nẵng", "asean": "a xê an", "daniel": "đa ni en", "charles": "sác lơ", "jean": "dăng", "jacques": "dắc", "louis": "lu i", "henri": "hăng ri", "oscar": "ốt ca", "québec": "quê béc", "quebec": "quê béc", "roma": "rô ma", "berlin": "béc lin", "korea": "kô rê a", "deepseek": "đíp xích", "openai": "âu pần ây ai", "gemini": "gem mi nai", "nvidia": "en vi đi a", "huawei": "hoa uây", "xiaomi": "sao mi", "spacex": "sờ pết ích", "covid": "cô vít", "spotify": "sờ po ti phai", "whatsapp": "oát áp", "linkedin": "linh đin", "shein": "si in", "temu": "te mu", "lazada": "la da đa", "vnindex": "vê en in đếch", "ronaldo": "rô nan đô", "messi": "mét xi", "mbappe": "báp pê", "mbappé": "báp pê", "neymar": "nây ma"};
+const SHORT_PARTS: string[] = ["air", "app", "bit", "box", "car", "day", "eye", "fan", "hot", "job", "key", "net", "pay", "sea", "sky", "sun", "tax", "top", "way", "web"];
+const NO_STRESS: string[] = ["dollar", "dollars", "euro", "euros", "calo", "taxi", "virus", "vitamin", "vaccine", "robot", "radio", "container", "ounce", "ounces", "album", "visa", "pizza", "canada", "iran"];
 const LETTERS: Record<string, string> = {"a": "a", "b": "bê", "c": "xê", "d": "đê", "đ": "đê", "e": "e", "f": "ép", "g": "giê", "h": "hát", "i": "i", "j": "gi", "k": "ca", "l": "lờ", "m": "mờ", "n": "nờ", "o": "ô", "p": "pê", "q": "quy", "r": "rờ", "s": "ét", "t": "tê", "u": "u", "ư": "ư", "v": "vê", "w": "vê kép", "x": "ích", "y": "i", "z": "dét", "ă": "á", "â": "ớ", "ê": "ê", "ô": "ô", "ơ": "ơ"};
 const F_VOWELS: Record<string, string> = {"a": "a", "ă": "ă", "â": "â", "e": "ê", "ê": "ê", "i": "i", "o": "ô", "ô": "ô", "ơ": "ơ", "u": "u", "ư": "ư", "y": "i", "ai": "ai", "ay": "ai", "au": "au", "aw": "o", "ao": "ao", "aa": "a", "ei": "ây", "ey": "ây", "ee": "i", "eu": "êu", "ew": "iu", "oi": "ôi", "oy": "ôi", "oo": "u", "ou": "u", "ow": "âu", "ui": "ui", "uu": "u", "ii": "i", "ie": "i", "ea": "i"};
 const F_CLOSED: Record<string, string> = {"ê": "e"};
@@ -234,7 +236,7 @@ function respellForeign(word: string): [string, boolean] | null {
     }
     for (const u of pending) {
       const w = F_ONSET[u];
-      syls.push(w === "y" ? ["", "i", "", 1] : w === "w" ? ["", "u", "", 1] : [w === "k" ? "c" : w, "ơ", "", 2]);
+      syls.push(w === "y" ? ["", "i", "", 1] : w === "w" ? ["", "u", "", 1] : [w === "k" ? "c" : w, "ơ", "", 2, true]);
       clean = false;
     }
     pending = [];
@@ -271,11 +273,79 @@ function respellForeign(word: string): [string, boolean] | null {
     if (["p", "t", "c", "ch"].includes(c) && tone !== 3 && tone !== 6) tone = 3;
     out.push(addTone(o + v + c, tone));
   }
-  return [out.join(" "), clean];
+  return [guessStress(out, syls.map((x) => x.length > 4)), clean];
+}
+
+// English words respelled in Vietnamese (web/en_lexicon.js; optional, without it unknown words use letter rules)
+const EN: Map<string, string> = new Map();
+export function setEnglishLexicon(text: string) {
+  EN.clear();
+  for (const p of text.split(";")) {
+    const k = p.indexOf("=");
+    if (k > 0) EN.set(p.slice(0, k), p.slice(k + 1));
+  }
+}
+if ((globalThis as any).TINYVOCA_EN) setEnglishLexicon((globalThis as any).TINYVOCA_EN);
+
+// Stress inside one foreign word: syllables are tied with "‿"; "↑" main stress, "→" secondary, "↓" inserted weak vowel, none = unstressed
+const MARKS: Record<string, string> = { " ": "‿", "'": "↑", "-": "→", "`": "↓" };
+const tie = (stored: string) => (stored.includes(" ") ? stored.replace(/[ '`-]/g, (c) => MARKS[c]) : stored);
+
+// Latin rule over the full syllables: the second-last if heavy (closed or diphthong), otherwise the one before it.
+function guessStress(syls: string[], weak: boolean[]): string {
+  const full = syls.map((_, i) => i).filter((i) => !weak[i]);
+  if (syls.length < 2 || !full.length) return syls.join(" ");
+  let k = 0;
+  if (full.length > 2) {
+    k = full.length - 2;
+    if (stripTone(syls[full[k]])[0].replace(new RegExp(`^(?:qu|gi(?=[${F_V}])|[^${F_V}]*)`), "").length < 2) k -= 1;
+  }
+  return tie(syls.map((x, i) => (weak[i] ? "`" : i === full[k] ? "'" : "") + x).join(" "));
+}
+
+function curated(low: string): string | undefined {
+  if (!has(ENGLISH, low)) return undefined;
+  const v = ENGLISH[low];
+  if (!v.includes(" ") || NO_STRESS.includes(low)) return v;
+  if (/['`-]/.test(v)) return tie(v);
+  const syls = v.split(" ");
+  const weak = syls.map((x, i) => i + 1 < syls.length && (x === "sờ" || (/(?:[bcgđp]|ph|th)ờ$/.test(x) && "lr".includes(syls[i + 1][0]))));
+  for (let i = 0; i < syls.length; i++) { // Vietnamese words (cà phê, việt nam) are not stressed
+    const x = syls[i];
+    if (!weak[i] && ![1, 3].includes(stripTone(x)[1]) && !((i + 1 === syls.length && "ờồ".includes(x.slice(-1))) || ["ần", "ừn"].includes(x.slice(-2)))) return v;
+  }
+  return guessStress(syls, weak);
+}
+
+function english(low: string): string | undefined {
+  const v = curated(low) ?? EN.get(low);
+  return v === undefined || v.includes("‿") || has(ENGLISH, low) ? v : tie(v);
+}
+
+// Accented spelling (José) or a compound of two known words (livescore).
+function englishParts(low: string): string | undefined {
+  let r: string | undefined = undefined;
+  if ([...low].length >= 4 && /[a-z]$/.test(low) && !/[ăâđêôơư]/.test(stripTone(low)[0].normalize("NFC"))) {
+    const plain = low.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (plain !== low) r = english(plain);
+  }
+  if (r || !/^[a-z]{7,}$/.test(low)) return r;
+  let best = 0;
+  for (let i = 3; i < low.length - 2; i++) {
+    const a = english(low.slice(0, i)), b = english(low.slice(i));
+    const short = Math.min(i, low.length - i);
+    if (a && b && short > best && [low.slice(0, i), low.slice(i)].every((p) => p.length > 3 || SHORT_PARTS.includes(p))) {
+      r = a + " " + b;
+      best = short;
+    }
+  }
+  return r;
 }
 
 function readUnknown(w: string): string {
   if (isSyllable(w) || w.length < 2) return w;
+  const known = englishParts(w.toLowerCase());
+  if (known) return known;
   const r = respellForeign(w);
   if (r) return r[0];
   const ls = [...w.toLowerCase()].map((ch) => stripTone(ch)[0]);
@@ -284,10 +354,12 @@ function readUnknown(w: string): string {
 }
 
 function oneWord(w: string): string {
-  return (has(ABBREV, w) && ABBREV[w]) || (has(ENGLISH, w.toLowerCase()) && ENGLISH[w.toLowerCase()]) || readUnknown(w);
+  return (has(ABBREV, w) && ABBREV[w]) || english(w.toLowerCase()) || readUnknown(w);
 }
 
 function expandWords(s: string): string {
+  s = s.replace(/(?<=[A-Za-z])[’'][sS](?![A-Za-zÀ-ỹ])/g, ""); // McDonald's
+  s = s.replace(/(?<=[nN])[’'](?=[tT](?![A-Za-zÀ-ỹ]))/g, ""); // don't
   const shouting = !/\p{Ll}/u.test(s);
   return s.replace(WORD, (w) => {
     const syll = isSyllable(w);
@@ -296,7 +368,9 @@ function expandWords(s: string): string {
       if (has(ABBREV, w)) return ABBREV[w];
     }
     const low = w.toLowerCase();
-    if (has(ENGLISH, low)) return ENGLISH[low];
+    if (has(ENGLISH, low)) return curated(low)!;
+    // short unknown all-caps words are abbreviations, not English words
+    if (EN.has(low) && !(w === w.toUpperCase() && w !== low && w.length <= 3 && !syll)) return tie(EN.get(low)!);
     if (w === w.toUpperCase() && w !== low && w.length <= 6 && !syll) {
       const r = w.length >= 4 ? respellForeign(w) : null;
       if (r && r[1]) return r[0];
@@ -469,36 +543,54 @@ export interface TokenizedUtterance {
   phonemeIds: number[];
   toneIds: number[];
   sylPos: number[];
+  stress: number[];
   normalizedText: string;
 }
 
-const TOKEN_SPLIT_RE = /[A-Za-zÀ-ỹà-ỹ]+|[,.;:!?—]/g;
+const TOKEN_SPLIT_RE = /([↑↓→]?)([A-Za-zÀ-ỹà-ỹ]+)(‿?)|([,.;:!?—])/g;
+
+// level -> [onset, vowel, coda duration, pitch in semitones, energy]
+const STRESS_TABLE: Record<number, number[]> = { 1: [1.15, 1, 1, 1.5, 0.3], 2: [0.75, 0.45, 0.5, -0.8, -0.3], 3: [0.65, 0.35, 0.35, -0.8, -0.6], 5: [0.8, 1, 1, -0.8, -0.3] };
+const STRESS_LEVEL: Record<string, number> = { "↑": 1, "→": 0, "↓": 3, "": 2 };
+
+// Flat [duration factor, pitch offset, energy offset] per token for the model's `stress` input.
+export function stressFeatures(utt: TokenizedUtterance, amount = 1): number[] {
+  return utt.stress.flatMap((level, i) => {
+    const row = STRESS_TABLE[level];
+    if (!row) return [level === 4 && amount > 0 ? 0 : 1, 0, 0];
+    return [Math.max(0.3, 1 + (row[utt.sylPos[i]] - 1) * amount), row[3] * amount, row[4] * amount];
+  });
+}
 
 export function phonemize(text: string): TokenizedUtterance {
   const normalizedText = normalizeText(text);
-  const pieces = normalizedText.match(TOKEN_SPLIT_RE) ?? [];
   const symbols = ["<bos>"];
   const toneIds = [0];
   const sylPos = [3];
+  const stress = [0]; // 0 neutral, 1 main stress, 2 unstressed, 3 weak, 4 gap inside a foreign word, 5 unstressed at the end
   let prevWasWord = false;
-  for (const piece of pieces) {
-    if (PUNCTUATION.has(piece)) {
-      symbols.push(piece); toneIds.push(0); sylPos.push(3);
-      prevWasWord = false;
+  let tied = false; // previous syllable belongs to the same foreign word
+  for (const [, mark, piece, tieMark, punct] of normalizedText.matchAll(TOKEN_SPLIT_RE)) {
+    if (punct) {
+      symbols.push(punct); toneIds.push(0); sylPos.push(3); stress.push(0);
+      prevWasWord = tied = false;
     } else {
-      if (prevWasWord) { symbols.push("<sp>"); toneIds.push(0); sylPos.push(3); }
+      if (prevWasWord) { symbols.push("<sp>"); toneIds.push(0); sylPos.push(3); stress.push(tied ? 4 : 0); }
+      const level = tied || tieMark ? (mark === "" && !tieMark ? 5 : STRESS_LEVEL[mark]) : 0;
+      tied = Boolean(tieMark);
       for (const [ph, t, pos] of phonemizeSyllable(piece)) {
-        if (ph in SYMBOL_TO_ID) { symbols.push(ph); toneIds.push(t); sylPos.push(pos); }
+        if (ph in SYMBOL_TO_ID) { symbols.push(ph); toneIds.push(t); sylPos.push(pos); stress.push(level); }
       }
       prevWasWord = true;
     }
   }
-  symbols.push("<eos>"); toneIds.push(0); sylPos.push(3);
+  symbols.push("<eos>"); toneIds.push(0); sylPos.push(3); stress.push(0);
   return {
     symbols,
     phonemeIds: symbols.map((s) => SYMBOL_TO_ID[s]),
     toneIds,
     sylPos,
+    stress,
     normalizedText,
   };
 }

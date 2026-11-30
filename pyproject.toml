@@ -35,3 +35,6 @@ teacher = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+tiny_voca_vi = ["en_lexicon.txt"]

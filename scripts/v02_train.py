@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "refs/tiny-voca/src
 
 from tiny_voca.losses import Discriminators, SpectralLoss, discriminator_loss, generator_gan_loss, masked_mean
 from tiny_voca.train import crops, masked_std
-from tiny_voca_vi.g2p import phonemize
+from tiny_voca_vi.g2p import phonemize, stress_features
 from tiny_voca_vi.model import TinyVocaVi, TinyVocaViExportable, ViModelConfig
 
 VOICE_SPECS = [
@@ -263,10 +263,11 @@ def export_and_bench_onnx(model: TinyVocaVi, out_dir: Path, min_pause: bool = Fa
         torch.tensor([1.0], dtype=torch.float32),
         torch.tensor([0.0], dtype=torch.float32),
         torch.tensor([1.0], dtype=torch.float32),
+        torch.tensor([stress_features(utt)], dtype=torch.float32),
     )
-    in_names = ["phoneme_ids", "tone_ids", "syl_pos", "voice_id", "speed", "pitch_shift", "pause"]
+    in_names = ["phoneme_ids", "tone_ids", "syl_pos", "voice_id", "speed", "pitch_shift", "pause", "stress"]
     out_names = ["audio", "durations"]
-    dyn = {"phoneme_ids": {1: "tokens"}, "tone_ids": {1: "tokens"}, "syl_pos": {1: "tokens"}, "audio": {1: "samples"}, "durations": {1: "tokens"}}
+    dyn = {"phoneme_ids": {1: "tokens"}, "tone_ids": {1: "tokens"}, "syl_pos": {1: "tokens"}, "stress": {1: "tokens"}, "audio": {1: "samples"}, "durations": {1: "tokens"}}
 
     fp32_p = out_dir / "tiny_voca_vi_v02_fp32.onnx"
     fp16_p = out_dir / "tiny_voca_vi_v02_fp16.onnx"

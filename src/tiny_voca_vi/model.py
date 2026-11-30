@@ -451,7 +451,8 @@ class TinyVocaViExportable(nn.Module):
         envelope = torch.cat((self.env_prefix, steady)).reshape(1, -1)
         return wave / envelope
 
-    def forward(self, phoneme_ids, tone_ids, syl_pos, voice_id, speed, pitch_shift, pause):
+    def forward(self, phoneme_ids, tone_ids, syl_pos, voice_id, speed, pitch_shift, pause, stress=None):
+        """stress: optional [1, tokens, 3] = duration factor, pitch offset (semitones), energy offset; neutral is (1, 0, 0)."""
         m = self.model
         c = m.config
         x = m.phoneme_emb(phoneme_ids) + m.tone_emb(tone_ids)
@@ -465,6 +466,8 @@ class TinyVocaViExportable(nn.Module):
         is_sil = tone_ids == 0
         raw = torch.exp(dur_out[..., 0].clamp(0.0, math.log1p(250.0))) - 1.0
         scaled = torch.where(is_sil, raw * pause, raw) / speed
+        if stress is not None:
+            scaled = scaled * stress[..., 0]
         present = (~is_sil) | (dur_out[..., 1] > 0.0)
         eff = torch.where(present, scaled, torch.zeros_like(scaled))
         cum = torch.round(eff.cumsum(1)).long()
@@ -491,9 +494,14 @@ class TinyVocaViExportable(nn.Module):
         prosody_hidden = m.prosody_stack(expanded, None)
         prosody = m.prosody_head(prosody_hidden)
         shift_log = pitch_shift * (math.log(2.0) / 12.0)
-        pitch = prosody[..., 0] + shift_log
+        pitch, energy = prosody[..., 0] + shift_log, prosody[..., 2]
+        if stress is not None:  # smoothed over 7 frames (75 ms) so syllable edges do not step
+            offs = stress[..., 1:].gather(1, index[..., None].expand(-1, -1, 2)).transpose(1, 2)
+            offs = F.avg_pool1d(F.pad(offs, (3, 3), mode="replicate"), 7, stride=1)
+            pitch = pitch + offs[:, 0] * (math.log(2.0) / 12.0)
+            energy = energy + offs[:, 1]
         voiced = (prosody[..., 1] > 0.0).to(prosody.dtype)
-        condition = torch.stack((pitch.clamp(-2.0, 1.5), voiced, prosody[..., 2].clamp(-4.5, 3.0)), dim=-1)
+        condition = torch.stack((pitch.clamp(-2.0, 1.5), voiced, energy.clamp(-4.5, 3.0)), dim=-1)
         acoustic = m.acoustic_stack(prosody_hidden + m.prosody_projection(condition), None)
 
         if c.vocoder_type == "hn_vocos":

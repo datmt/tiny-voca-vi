@@ -51,14 +51,15 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>TinyVoca-Vi <span class="badge">v0.2.1 · 4.77M params</span> <span class="badge">3 Voices</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
-  <p class="sub">Northern Vietnamese neural TTS (3 female voices in 1 ONNX file, voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + ~12 KB (gzipped) rule-based G2P. No server, no Python.</p>
+  <h1>TinyVoca-Vi <span class="badge">v0.2.2 · 4.77M params</span> <span class="badge">3 Voices</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
+  <p class="sub">Northern Vietnamese neural TTS (3 female voices in 1 ONNX file, voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + rule-based G2P (~15 KB) and an English word list (~250 KB gzipped). No server, no Python.</p>
 
   <div class="card">
     <div class="status-bar">
       <div><span id="dot" class="dot"></span><span id="statusText">Starting worker...</span></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <select id="modelSelect" style="background:#10141c;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px;">
+          <option value="./assets/tiny-voca-vi-v0.2.2.onnx">v0.2.2 (foreign words with stress · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.1.onnx">v0.2.1 (better pauses and p sounds · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.onnx">v0.2 HN-Vocos (3 voices · echo-free · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi.onnx">v0.1 Vocos-1M (Mai Anh only · 13.8 MB)</option>
@@ -98,6 +99,10 @@
         <label>Pause Scale <b id="pauseVal">1.00×</b></label>
         <input id="pause" type="range" min="0.5" max="2.0" step="0.1" value="1.0">
       </div>
+      <div class="ctrl">
+        <label>Foreign-word Stress <b id="stressVal">1.0×</b></label>
+        <input id="stress" type="range" min="0" max="1.5" step="0.1" value="1">
+      </div>
     </div>
 
     <div class="actions">
@@ -128,7 +133,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("./worker.js");
+const worker = new Worker("./worker.js?v=0.2.2");
 
 let audioCtx = null;
 let workletNode = null;
@@ -275,6 +280,7 @@ worker.onmessage = ({ data }) => {
 
 $("speed").oninput = () => { $("speedVal").textContent = `${Number($("speed").value).toFixed(2)}×`; };
 $("pitch").oninput = () => { const v = Number($("pitch").value); $("pitchVal").textContent = `${v >= 0 ? "+" : ""}${v.toFixed(1)} st`; };
+$("stress").oninput = () => { $("stressVal").textContent = `${Number($("stress").value).toFixed(1)}×`; };
 $("pause").oninput = () => { $("pauseVal").textContent = `${Number($("pause").value).toFixed(2)}×`; };
 
 for (const chip of document.querySelectorAll(".chip")) {
@@ -309,6 +315,7 @@ $("speakBtn").onclick = async () => {
     speed: Number($("speed").value),
     pitchShift: Number($("pitch").value),
     pause: Number($("pause").value),
+    stress: Number($("stress").value),
     shortFirst: $("shortFirst").checked,
   });
 };

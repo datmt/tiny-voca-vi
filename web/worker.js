@@ -1,9 +1,10 @@
 // TinyVoca-Vi Web Worker: single-thread ORT-web WASM inference + Cache Storage + chunking.
 const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
-importScripts(ORT_CDN + "ort.wasm.min.js", "./g2p.js");
+importScripts(ORT_CDN + "ort.wasm.min.js", "./en_lexicon.js?v=0.2.2", "./g2p.js?v=0.2.2");
 
-const MODEL_URL = "./assets/tiny-voca-vi-v0.2.1.onnx";
+const MODEL_URL = "./assets/tiny-voca-vi-v0.2.2.onnx";
 const HF_FALLBACK_MAP = {
+  "./assets/tiny-voca-vi-v0.2.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.2-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi-v0.2.1.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.1-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi-v0.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.1-1024-fp16.onnx",
@@ -88,7 +89,7 @@ function makeFloat1(v) {
   return new ort.Tensor("float32", Float32Array.from([v]), [1]);
 }
 
-async function runChunk(utt, { voiceId = 1, speed, pitchShift, pause }) {
+async function runChunk(utt, { voiceId = 1, speed, pitchShift, pause, stress = 1 }) {
   const t0 = performance.now();
   const feeds = {
     phoneme_ids: makeInt64(utt.phonemeIds),
@@ -100,6 +101,9 @@ async function runChunk(utt, { voiceId = 1, speed, pitchShift, pause }) {
   };
   if (hasVoiceId) {
     feeds.voice_id = makeInt64Scalar1(voiceId);
+  }
+  if (session.inputNames.includes("stress")) {
+    feeds.stress = new ort.Tensor("float32", Float32Array.from(TinyVocaG2P.stressFeatures(utt, stress)), [1, utt.phonemeIds.length, 3]);
   }
   const out = await session.run(feeds);
   const inferMs = performance.now() - t0;
@@ -160,7 +164,7 @@ async function initModel(modelUrl = MODEL_URL) {
   });
 }
 
-async function speak({ id, text, voiceId = 1, speed = 1.0, pitchShift = 0.0, pause = 1.0, shortFirst = true }) {
+async function speak({ id, text, voiceId = 1, speed = 1.0, pitchShift = 0.0, pause = 1.0, stress = 1.0, shortFirst = true }) {
   if (!session) throw new Error("Model not loaded yet");
   currentRunId = id;
   const tReq = performance.now();
@@ -184,7 +188,7 @@ async function speak({ id, text, voiceId = 1, speed = 1.0, pitchShift = 0.0, pau
   for (let i = 0; i < utts.length; i++) {
     if (currentRunId !== id) return; // cancelled
     const utt = utts[i];
-    const { audio: speech, inferMs } = await runChunk(utt, { voiceId, speed, pitchShift, pause });
+    const { audio: speech, inferMs } = await runChunk(utt, { voiceId, speed, pitchShift, pause, stress });
     if (currentRunId !== id) return;
     // Gap after a sentence (chunks already end with ~100 ms of silence)
     const gapSec = i + 1 < utts.length && /[.!?]$/.test(chunks[i]) ? 0.25 * pause / speed : 0;

@@ -1,4 +1,4 @@
-# TinyVoca-Vi (v0.2.1)
+# TinyVoca-Vi (v0.2.2)
 
 Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **3 Northern Vietnamese female voices in ONE ONNX file**, **24 kHz mono**) Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
 
@@ -8,6 +8,13 @@ Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **3 Northern Vietn
 - **Design docs:** [prd.md](prd.md) · [architecture.md](architecture.md) · [v0.2_plan.md](v0.2_plan.md)
 
 ---
+
+## What's New in v0.2.2
+
+- **Foreign words are read as English, with stress and rhythm:** about 39,000 English words and names are respelled from CMUdict (*lake* → "lếch", *update* → "ấp đết"). Other words keep the letter rules; main stress is guessed with the Latin rule (*Palsada* → **pan**-sa-đa).
+- **New `stress` input in the ONNX graph:** per-token duration, pitch and energy offsets. No retraining: the weights are those of v0.2.1 and Vietnamese text without foreign words gives identical audio (max difference 0 on 60 sentences, 3 voices). **Breaking for direct ONNX users:** `stress` is required; pass `(1, 0, 0)` for every token to get the v0.2.1 behaviour.
+- **Uneven rhythm:** middle syllables of a foreign word are compressed, so syllables no longer arrive on an even beat. On 400 held-out words in a Vietnamese carrier sentence, `whisper-large-v3-turbo` writes the English word for 145–148 with stress against 113–131 without (per voice). On a separate set of 300 words, *Quỳnh Anh*, the new readings alone went from 49 to 82.
+- **Known limits:** consonant clusters (*cl-*, *st-*) are still rarely recognised, because the model was trained on Vietnamese only; names outside the dictionary are read by letter rules.
 
 ## What's New in v0.2.1
 
@@ -35,7 +42,8 @@ Evaluated free-running from raw Vietnamese text with `vinai/PhoWhisper-medium` (
 
 | Release / Variant | Voices | Params | ONNX FP16 (Raw / Brotli) | Native 1T RTF | Minimal-Pair Tone Acc (48 pairs) | Notes |
 |---|---:|---:|---:|---:|---:|---|
-| **`v0.2.1-hnvocos`** *(recommended)* | **3** | **4.77M** | `14.32 MB` / `12.39 MB` | **`0.0125`** (~80× RT) | 79.2% (*Quỳnh Anh*) · 91.7% (*Trúc Ly*) · 75.0% (*Mai Anh*); wider test 86.6 / 84.0 / 79.5% | Minimum pauses, clear *p*, `0.09%` CER (*Quỳnh Anh*) |
+| **`v0.2.2-hnvocos`** *(recommended)* | **3** | **4.77M** | `14.33 MB` / `12.39 MB` | **`0.0123`** (~80× RT) | as v0.2.1 (same weights) | Foreign words with stress, `stress` input |
+| `v0.2.1-hnvocos` | **3** | **4.77M** | `14.32 MB` / `12.39 MB` | **`0.0125`** (~80× RT) | 79.2% (*Quỳnh Anh*) · 91.7% (*Trúc Ly*) · 75.0% (*Mai Anh*); wider test 86.6 / 84.0 / 79.5% | Minimum pauses, clear *p*, `0.09%` CER (*Quỳnh Anh*) |
 | `v0.2-hnvocos` | **3** | **4.77M** | `14.32 MB` / `12.37 MB` | **`0.0125`** (~80× RT) | **87.5%** (*Quỳnh Anh*) · **85.4%** (*Trúc Ly*) · **77.1%** (*Mai Anh*) | Echo-free `HN-Vocos`, `0.16%` general CER (*Quỳnh Anh*), `dur_exact=True`, `has_dft=False` |
 | `v0.1-1024` | 1 | 4.66M | `13.84 MB` / `9.99 MB` | `0.0098` (~102× RT) | `79.2%` (*Mai Anh*) | `0.00%` general CER; mild hall echo |
 | `v0.1-512` | 1 | 4.55M | `10.46 MB` / `8.74 MB` | `0.0086` (~116× RT) | `70.8%` (*Mai Anh*) | `0.20%` general CER; smallest v0.1 |
@@ -44,10 +52,10 @@ Evaluated free-running from raw Vietnamese text with `vinai/PhoWhisper-medium` (
 
 ## Core Highlights
 
-- **Zero-dependency `~12 KB` (gzipped) Vietnamese G2P (`web/g2p.js` & `src/tiny_voca_vi/g2p.py`):** Rule-based Northern (*miền Bắc*) orthographic G2P + normalizer (numbers, decimals, `%`, dates, currencies, units, abbreviations, common English words, generic foreign-word reader) with bit-for-bit Python/JS parity and zero binary dictionary download.
+- **Zero-dependency `~15 KB` (gzipped) Vietnamese G2P (`web/g2p.js` & `src/tiny_voca_vi/g2p.py`):** Rule-based Northern (*miền Bắc*) orthographic G2P + normalizer (numbers, decimals, `%`, dates, currencies, units, abbreviations, generic foreign-word reader) with bit-for-bit Python/JS parity, plus an English word list (`web/en_lexicon.js`, ~250 KB gzipped, derived from CMUdict). Without the word list, unknown words fall back to letter rules.
 - **Fast on 1 CPU thread:** `RTF = 0.0125` (~80× real time on native 1-thread ARM64), ~3 s cold start on Android over local Wi-Fi, offline caching via Cache Storage.
 - **Zero `DFT` ONNX ops:** Harmonic analysis + iSTFT synthesis exported as fixed `conv1d` / `conv_transpose1d` kernels + FP16 weight/kernel storage (`Cast(FP16→FP32)` compute) for full WASM SIMD compatibility.
-- **Deterministic controls:** `voice_id` (`0/1/2`), `speed` (`0.7–1.5×`), `pitchShift` (`-4` to `+4` semitones), and `pause` (`0.5–2.0×`) directly inside the ONNX graph.
+- **Deterministic controls:** `voice_id` (`0/1/2`), `speed` (`0.7–1.5×`), `pitchShift` (`-4` to `+4` semitones), and `pause` (`0.5–2.0×`) and per-token `stress` directly inside the ONNX graph.
 - **Vietnamese-aware clause chunking:** Splits on real punctuation and syntactic function-word boundaries so 2-syllable compounds (*ủng hộ*, *tổ chức*, *thành công*) are never chopped in half.
 
 ---
@@ -94,4 +102,5 @@ Licensed under **Apache-2.0** (see [LICENSE](LICENSE)).
 
 - Backbone, training recipe, and ONNX export tricks adapted from [`n4ze3m/tiny-voca`](https://github.com/n4ze3m/tiny-voca) (Apache-2.0).
 - Training audio distilled from [`pnnbao-ump/VieNeu-TTS-v3-Turbo`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) (Apache-2.0, presets *Mai Anh*, *Quỳnh Anh*, *Trúc Ly*) over Vietnamese Wikipedia prose (`wikimedia/wikipedia` `20231101.vi`, CC BY-SA 4.0).
+- English readings derived from [CMUdict](https://github.com/cmusphinx/cmudict) (BSD-style, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)); the word selection uses Vietnamese Wikipedia document counts.
 - Forced alignment performed offline with `facebook/wav2vec2-lv-60-espeak-cv-ft` (Apache-2.0); evaluation & filtering scored with `vinai/PhoWhisper-medium` (BSD-3-Clause).
