@@ -5,7 +5,7 @@ Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **3 Northern Vietn
 - **Live Browser Demo (GitHub Pages):** [datmt.github.io/tiny-voca-vi](https://datmt.github.io/tiny-voca-vi/)
 - **Live Browser Demo (Hugging Face Space):** [huggingface.co/spaces/datmt24/tiny-voca-vi](https://huggingface.co/spaces/datmt24/tiny-voca-vi)
 - **Pretrained weights (Apache-2.0):** [huggingface.co/datmt24/tiny-voca-vi](https://huggingface.co/datmt24/tiny-voca-vi)
-- **Design docs:** [prd.md](prd.md) · [architecture.md](architecture.md) · [v0.2_plan.md](v0.2_plan.md)
+- **Design docs:** [architecture.md](architecture.md) (as built, with [lessons learned](architecture.md#11-lessons-learned)) · [prd.md](prd.md) · [v0.2_plan.md](v0.2_plan.md)
 
 ---
 

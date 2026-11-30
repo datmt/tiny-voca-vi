@@ -1,316 +1,302 @@
 # Architecture: TinyVoca-Vi
 
-Companion to [`prd.md`](prd.md). This document explains **how** the system works and **why** each choice was made, with a bias toward choices that let us validate (or kill) the project quickly and cheaply on local compute (**DGX Spark GB10**, `aarch64`, 128 GB unified memory).
+How the system works as built (**v0.2.2**), why each choice was made, and what we learned. Companion to [`prd.md`](prd.md).
 
-**V1 scope:** one Northern (*miền Bắc*) female voice, WASM-only browser runtime, sentence/clause-level synthesis. Everything else is explicitly deferred (see §10).
+The first version of this document was a plan. Several of its choices did not survive contact with data (source-filter vocoder, learned alignment, no GAN, single voice). §11 records what replaced them and why. The original plan is in git history (`git show v0.1.0:architecture.md`).
+
+**Contents:** 1 Principles · 2 Pipeline · 3 Text front-end · 4 Model · 5 Training · 6 ONNX interface · 7 Browser runtime · 8 Evaluation · 9 Status against targets · 10 Deferred · 11 Lessons learned
 
 ---
 
 ## 1. Design Principles
 
-1. **Test and isolate the riskiest assumptions first.** The assumptions that can kill the project are: (a) the ~25k DSP source-filter head can physically render glottalized *ngã*/*nặng* tones without buzz, (b) a ~3–5M acoustic model can predict Vietnamese tone contours cleanly, and (c) the ONNX graph runs fast enough on a single WASM thread in Safari/iOS. We isolate **(a)** via a 2-hour **oracle copy-synthesis** test on Day 1 before ever training an end-to-end TTS model.
-2. **Adapt working foundations; don't rebuild from scratch.** Fork/adapt `n4ze3m/tiny-voca` (Apache-2.0) directly for the DSP head and ONNX export path.
-3. **Shortest possible edit → listen loop.** Learned alignment (MAS) instead of MFA removes an external alignment pipeline; local GB10 GPU makes each experiment a few hours instead of days.
-4. **Add complexity only when a metric demands it.** No GAN loss, no multi-speaker pretraining, no WebGPU, no custom ORT build, no INT8 until a measured gap justifies them.
-5. **One deterministic front-end spec.** A tiny (~250-line) rule-based Northern Vietnamese G2P runs natively in TypeScript (browser) and Python (training), verified bit-for-bit on 100k syllables. Any train/inference mismatch is a CI failure.
-6. **Everything measurable is automated.** Each checkpoint is scored by one script; humans listen only at decision gates and on a fixed listening page.
+1. **Test the riskiest assumption first, in isolation.** Vocoder physics were tested with oracle features before any text-to-speech training.
+2. **Adapt working foundations.** Backbone, losses and export tricks come from [`n4ze3m/tiny-voca`](https://github.com/n4ze3m/tiny-voca) (Apache-2.0).
+3. **Short edit → listen loop.** Every experiment ends in a side-by-side listening page. Ears make the final decision (§11.6).
+4. **Add complexity only when a measurement demands it.**
+5. **One deterministic front-end.** Python (training) and JS/TS (browser) must produce identical tokens; tests enforce it.
+6. **Keep the public track clean.** Public weights use only Apache-2.0 / BSD / CC BY-SA sources.
 
 ---
 
 ## 2. End-to-End Pipeline
 
 ```
- ┌──────────────────────────── Browser (Web Worker) ─────────────────────────────┐
- │                                                                               │
- │  text ──► Normalizer ──► VI G2P ────► Tokenizer ──► Chunker ──► ONNX model ──►│──► Float32 PCM
- │          (numbers,       (rule-based  (phoneme_id,  (clause     (encoder +    │    24 kHz mono
- │           dates, %,       + JSON       tone_id,      split,      variance +   │        │
- │           currency)       overrides)   syl_pos)      ≤ N tok)    decoder +    │        ▼
- │                                                                  DSP synth)   │   AudioWorklet
- │                                                                               │   playback queue
- └───────────────────────────────────────────────────────────────────────────────┘   (main thread)
+ text ─► Normalizer ─► Foreign-word reader ─► Northern VI G2P ─► tokens ─► ONNX model ─► 24 kHz PCM
+         numbers,      lexicon, CMUdict       phoneme_id         + stress   encoder
+         dates, units, table, letter rules,   tone_id            per token  durations, pitch, energy
+         currency,     stress marks           syl_pos                       HN-Vocos
+         pauses
+ └────────────────────────── Web Worker, single WASM thread ──────────────────────────┘ ─► AudioWorklet
 ```
-
-Training uses the mirrored Python implementation of the exact same normalizer + rule-based G2P spec, cross-checked against the TypeScript implementation on the full Vietnamese syllable inventory and evaluation sets.
 
 ---
 
 ## 3. Text Front-End
 
+`src/tiny_voca_vi/g2p.py` + `lexicon.py` + `en_lexicon.txt`, mirrored in `web/g2p.js`, `web/g2p.ts` and `web/en_lexicon.js`.
+
 ### 3.1 Normalization
-Rule-based expansion to spoken Northern Vietnamese words:
+Numbers, decimals, percentages, dates, times, currencies, units, abbreviations, acronyms and number ranges become spoken Northern Vietnamese (*nghìn*, not *ngàn*). Layout becomes punctuation the model can pause on: line breaks, bullets, brackets, spaced dashes, `...`. Look-alike characters (`Ð`) and invisible characters are folded. Normalization is idempotent.
 
-| Input | Output |
+### 3.2 G2P
+Rule-based: Vietnamese spelling decomposes deterministically into onset, medial, nucleus, coda and tone. `sea-g2p` was rejected because it has no WASM build and needs a ~50 MB binary dictionary. The JS is about 15 KB gzipped.
+
+### 3.3 Foreign words
+Lookup order:
+
+1. Curated readings (`ENGLISH`, `ABBREV`): brands, loanwords, places.
+2. `en_lexicon.txt`: 38,922 English words respelled in Vietnamese syllables from CMUdict by `scripts/build_en_lexicon.py`. The word list is CMUdict ∩ words found in at least 3 long Vietnamese Wikipedia articles.
+3. Accent folding (*rivière*) and compounds of two known words.
+4. `respell_foreign`: letter rules for everything else.
+
+The conversion from ARPAbet to Vietnamese happens at **build time**, so the browser only looks words up and there is no second implementation to keep in step. Schwas take the colour of the letter that spells them (*Maria* → "ma ri a", not "mơ ri ơ").
+
+**Stress.** A foreign word is tied with `‿` and marked: `↑` main stress, `→` secondary, `↓` inserted vowel ("cờ" in *clip*), nothing = unstressed. Known words use CMUdict stress. Others use the Latin rule: the second-last syllable if heavy, otherwise the one before it (*Palsada* → `↑pan‿sa‿đa`). Old loanwords (*taxi*, *vitamin*) and Vietnamese words stay even.
+
+### 3.4 Tokens
+
+| Stream | Values |
 |---|---|
-| `4,5%` | *bốn phẩy năm phần trăm* |
-| `1.250` | *một nghìn hai trăm năm mươi* (Northern: *nghìn*, not *ngàn*) |
-| `29/11/2026` | *ngày hai mươi chín tháng mười một năm hai nghìn không trăm hai mươi sáu* |
-| `50.000đ` | *năm mươi nghìn đồng* |
+| `phoneme_id` | 47 symbols: specials, punctuation, Northern phonemes |
+| `tone_id` | 0 none, 1–6 *ngang, huyền, sắc, hỏi, ngã, nặng*, copied to every phoneme of the syllable |
+| `syl_pos` | 0 onset, 1 medial/nucleus, 2 coda, 3 non-syllabic |
+| `stress` | level per token, expanded to (duration factor, semitones, energy); neutral is (1, 0, 0) |
 
-V1 handles numbers, decimals, percentages, dates, times, currency, and common abbreviations. Unknown Latin-script words fall back to a Vietnamized letter-by-letter or loanword reading (true English code-switching is deferred).
-
-### 3.2 G2P: Rule-Based Northern Vietnamese (Why Not `sea-g2p`)
-V1 uses a **rule-based Northern Vietnamese G2P** (~250 lines of logic, < 10 KB) plus a small JSON override table (< 50 KB) for loanwords and exceptions.
-
-**Why this instead of `pnnbao97/sea-g2p`:**
-- Vietnamese *Chữ Quốc Ngữ* is ~99% phonemically regular: every native syllable decomposes deterministically via Unicode NFD/NFC into `(onset, medial, nucleus, coda, tone_id)` using ~25 onsets × ~150 rhymes × 6 tones.
-- `sea-g2p` has **no official WASM/TS build** (it is Rust + Python + C ABI using `mmap`), and its full multilingual `sea_g2p.bin` is **~50 MB**—blowing the entire 15 MB browser budget unless stripped and compiled to `wasm32` with an `mmap` shim.
-- `sea-g2p` outputs flat IPA strings with inline stress/tone markers (requiring fragile reverse-parsing to recover `syl_pos` and `tone_id`) and bundles its own normalizer.
-- A tiny shared rule-based G2P eliminates ~3–50 MB of download, removes a Rust→WASM porting project, and yields exact `syl_pos` and `tone_id` directly.
-
-### 3.3 Token Format
-Because the rule-based G2P parses orthographic syllables directly into structural slots, every phoneme natively gets three parallel IDs with zero IPA re-parsing:
-
-| Stream | Values | Purpose |
-|---|---|---|
-| `phoneme_id` | Northern VI IPA/phoneme inventory (~60–75 symbols) + specials (`<pad>`, `<sil>`, `<wb>` word boundary, punctuation classes) | Segmental content |
-| `tone_id` | `0` = none (silence/punctuation), `1–6` = *ngang, huyền, sắc, hỏi, ngã, nặng* | Syllable tone, copied onto every phoneme of the syllable |
-| `syl_pos` | `0` = onset, `1` = medial/nucleus, `2` = coda, `3` = non-syllabic | Lets the model place the tone contour within the syllable (e.g., the *ngã* glottal break, the *nặng* final drop) |
-
-**Why copy tone onto every phoneme:** Vietnamese tone is a syllable-level contour spanning the rhyme. Giving every phoneme the tone plus its structural slot is cheap (two small embeddings) and avoids a separate syllable encoder.
-
-`syl_pos` is a cheap hypothesis; Spike B1 ablates it (with vs. without) on tone accuracy.
-
-### 3.4 Chunking
-- Split on sentence punctuation, then on clause punctuation (`,` `;` `:`) if a sentence exceeds the chunk cap.
-- **Short first chunk:** the first chunk of any request is capped to roughly 10 syllables (≈ 2 s of audio) at the nearest clause or word boundary, so time-to-first-audio does not depend on sentence length (see §7.3).
-- Hard cap per chunk: 256 tokens (tunable; only matters for pathological input).
+### 3.5 Chunking
+Split on sentences, then on clause punctuation, then on Vietnamese function words; two-syllable compounds are never cut. First chunk up to 14 words (when a split point exists), later ones up to 38. A tied foreign word counts as one word and is never split.
 
 ---
 
 ## 4. Acoustic Model
 
-FastSpeech 2–style non-autoregressive backbone feeding a differentiable source-filter synthesizer, adapted from the Apache-2.0 `n4ze3m/tiny-voca` codebase. Single speaker: there is **no `voice_id` input** in V1.
+`src/tiny_voca_vi/model.py`, **4,768,073 parameters**, non-autoregressive, 3 voices in one graph.
 
-### 4.1 Block Diagram
+### 4.1 Blocks
 
-```
- phoneme_id ─► Emb ─┐
- tone_id    ─► Emb ─┼─(sum)─► Encoder (4× Transformer/FFT block) ─► H_phone [T × d]
- syl_pos    ─► Emb ─┘                                                    │
-                                                                         ▼
-                                          Variance Adaptor (phoneme level)
-                                          • duration predictor  → d_i (frames)
-                                            (scale sil/punct by pause, all by 1/speed;
-                                             cumulative rounding, clamp non-sil ≥ 1)
-                                                    │
-                                                    ▼
-                                          Length Regulator  (CumSum + Gather)
-                                                    │
-                                                    ▼  H_frame [N × d]  (+ frame position-in-phoneme)
-                                          Variance Adaptor (frame level)
-                                          • log-F0 predictor     + pitch_shift (semitones)
-                                          • voicing probability
-                                          • energy predictor
-                                                    │  (embedded back into H_frame)
-                                                    ▼
-                                          Decoder (2× Transformer/FFT block)
-                                                    │
-                                                    ▼  per-frame control params
-                                          DSP Source-Filter Synthesizer
-                                                    │
-                                                    ▼  waveform [N × 256 samples]
-```
+| Part | Config | Params |
+|---|---|---:|
+| Phoneme, tone, `syl_pos`, voice embeddings | d = 192 | 0.01M |
+| Encoder | 4 × RoPE Transformer + depthwise conv | 1.59M |
+| Duration / pause predictor | 2 × conv | 0.12M |
+| Prosody stack + heads (log-F0, voicing, energy) | 2 blocks, **per frame** | 0.80M |
+| Acoustic stack | 2 blocks | 0.79M |
+| HN-Vocos | ConvNeXt, dim 192, 4 layers, 1024-pt STFT, hop 256 | 1.45M |
 
-### 4.2 Why Frame-Level F0 (not phoneme-level)
-FastSpeech 2 often predicts pitch per phoneme. That is not enough for Vietnamese: a single rhyme carries a rising, falling, dipping, or broken contour. F0 is therefore predicted **per frame after length regulation**, conditioned on tone and position-in-phoneme. This is the single most important deviation from an English design.
+### 4.2 Frame-level pitch
+One Vietnamese rhyme carries a rising, falling, dipping or broken contour, so pitch is predicted per frame after length regulation, not per phoneme.
 
-### 4.3 Parameter Budget (initial; confirmed by Spike A)
+### 4.3 Explicit prosody is the control surface
+Duration, pitch, voicing and energy are separate, readable values inside the graph. `speed`, `pitch_shift`, `pause`, minimum pauses and `stress` all act on them, so the pause and stress features needed **no retraining**. This was the most useful property of the design.
 
-| Component | Config | Approx. params |
-|---|---|---|
-| Embeddings (phoneme, tone, syl_pos) | d = 192 | ~0.02M |
-| Encoder | 4 blocks, d = 192, 2 heads, conv-FFN 768 | ~1.8M |
-| Duration predictor | 2× conv1d (k = 3) + linear | ~0.2M |
-| Frame-level predictors (F0, voicing, energy) | shared 2× conv1d trunk + 3 heads | ~0.25M |
-| Decoder | 2 blocks, d = 192 | ~0.9M |
-| Output projection to DSP controls | linear | ~0.02M |
-| DSP synthesizer | learned filters/tables | ~0.025–0.03M |
-| **Total** | | **~3.2M** (headroom to ~4.5–5M if quality needs it and Spike A allows) |
+### 4.4 Waveform head: HN-Vocos
+1. A band-limited pulse train is generated from F0 (24-bit phase accumulator, float32-safe) and gated by voicing probability.
+2. Its STFT is multiplied by a predicted complex filter. This locks voiced phase to the pitch oscillator, so there is no hall echo.
+3. A predicted residual is added for fricatives and breath, so there is no static.
+4. `spec_mask` zeroes bins 0, 1 and Nyquist, which no loss covers.
+5. Inverse STFT by fixed `conv_transpose1d` kernels. No `DFT` ops.
 
-Start small (or match `tiny-voca`'s ~4.5M config if Spike A confirms ≤ 7 MB FP16 and RTF headroom). Width/depth increases only if Spike B1 shows a quality gap that capacity can plausibly fix *and* Spike A shows speed/size headroom.
+### 4.5 Runtime controls
 
-### 4.4 Waveform Head (Spike B0 Decision: Vocos-1M iSTFT)
-Spike B0 compared four oracle copy-synthesis heads on `Mai Anh` (45 min train, 68 held-out eval clips including all 6 tones and stop-coda pairs):
-
-| Head | Params | Held-out Mel L1 | General CER | Ear Verdict |
-|---|---:|---:|---:|---|
-| 25.8k Cepstral `SourceFilter` (spectral-only) | 25.8k | `0.2558` | `0.18%` | Audible static noise on voiced words |
-| 25.8k Cepstral `SourceFilter` (+ MPD/MRD GAN) | 25.8k | `0.2896` | `0.00%` | Much cleaner, but residual static on `r/s` fricatives and occasional *hỏi* |
-| 125k Direct-Bin `SourceFilter` (+ MPD/MRD GAN) | 125k | `0.2631` | `0.07%` | Lowest STFT loss (`0.8587`), still less natural than Vocos |
-| **Vocos-1M iSTFT (+ MPD/MRD GAN)** | **~1.0–1.47M** | **`0.2252`** | **`0.13%`** | **Best to ear (zero static noise)** |
-
-**V1 decision:** Adopt the **Vocos-1M ConvNeXt + fixed-kernel `conv_transpose1d` iSTFT head** (zero `DFT` ONNX ops; pre-benchmarked in Spike A at `RTF = 0.0106` on 1 native thread, ~94× real time, with total FP16-stored model + backbone ~8–10 MB Brotli—within the ≤ 15 MB total browser download budget alongside default ORT-web and < 50 KB G2P).
-
-> **Known limitation (to track post-Spike B1):** Because standard Vocos predicts unconstrained `1024`-sample (`42.7 ms`) iSTFT phase without a pitch-locked oscillator, it exhibits a mild **room-echo / "large hall"** quality compared to dry source-filter audio. Keep this noted for Phase 1 refinement (e.g., shorter `512`-sample iSTFT window, longer GAN training, or pitch-harmonic conditioning into Vocos).
-
-### 4.5 Runtime Controls
-
-| Control | Mechanism | Range (V1) |
-|---|---|---|
-| `speed` | Divide predicted durations before length regulation; use **cumulative rounding** and clamp non-silent tokens (`tone_id != 0` or phoneme) to `≥ 1` frame so fast speech does not drop short stop codas (`-p, -t, -c`) | 0.7–1.5 |
-| `pitchShift` | Add semitones to predicted log-F0 (contours are preserved) | −4 to +4 st |
-| `pause` | Scale predicted durations **only where `tone_id == 0`** (silence/punctuation mask inside the ONNX graph) | 0.5–2.0 |
-
-All three are model inputs (`float32[1]`), so output is strictly deterministic for the same text and settings.
+| Control | Mechanism |
+|---|---|
+| `speed` | Divides durations; cumulative rounding; spoken tokens keep ≥ 1 frame |
+| `pitch_shift` | Adds semitones to log-F0 |
+| `pause` | Scales silence and punctuation only |
+| Minimum pauses | Comma 15 frames (160 ms), inner full stop 28 (300 ms); not on the final mark |
+| `stress` | Per token: duration factor, semitones, energy. Pitch and energy are smoothed over 7 frames (75 ms) |
 
 ---
 
 ## 5. Training
 
 ### 5.1 Data
+Audio distilled from `VieNeu-TTS-v3-Turbo` presets (Apache-2.0, watermark off) over Vietnamese Wikipedia sentences (CC BY-SA): 12.11 h, about 4 h per voice. Clips pass strict native-syllable and `PhoWhisper` CER filters. v0.2.1 adds 0.8 h of *p*-rich speech.
 
-| Use | Source | Notes |
-|---|---|---|
-| Spike B0 (oracle DSP) | 1–2 h clean Northern female 24 kHz audio (either `VieNeu-TTS` teacher clips or cleanest single speaker from `VieNeu-TTS-140h`) | Only needs clean audio + F0/mel; validates DSP physics in ~2 h on GB10 |
-| Spike B1 | 5–10 h single Northern female, 24 kHz | Cleanest legal (Apache-2.0) single speaker—likely `VieNeu-TTS` local distillation |
-| V1 | 15–20 h single Northern female, 24 kHz | Same legal source scaled up |
+### 5.2 Alignment
+Offline CTC forced alignment with `wav2vec2-lv-60-espeak-cv-ft` (annotation only, never exported). Clips with a long pause in an unpunctuated place are dropped.
 
-**Dataset reality check (verified in Spike C, Day 0):**
-- **`pnnbao-ump/VieNeu-TTS-140h` (Apache-2.0, 24 kHz):** Contains 193 speakers (~46 h female total across dozens of speakers), so it likely does *not* have a 15–20 h single female speaker. Check the exact speaker histogram in 10 minutes on Day 0.
-- **`pnnbao-ump/VieNeu-TTS` teacher distillation (Apache-2.0):** Primary legal path if no real 15–20 h single speaker exists. Generating 10–20 h locally on the GB10 GPU is free, fast, and produces studio-consistent acoustics with zero mic/room drift—which makes MAS alignment converge much faster (the same reason `n4ze3m/tiny-voca` trained from scratch on 18 h of synthetic speech). Filter generated clips with `PhoWhisper` CER, silence bounds, and clipping checks. Teacher CER/tone accuracy measured on Day 0 serves as the ceiling reference.
-- **`infoRe` / `25hours_single`:** Widely used 25 h Northern female corpus, but has an **unknown/proprietary license**. Do not ship V1 weights trained on it.
+### 5.3 Pitch
+GPU `torchfcpe`, 50–600 Hz.
 
-**Multi-speaker pretraining is deferred.** Try it only if the single-speaker model plateaus.
-
-### 5.2 Alignment: Offline CTC Forced Alignment (Adopted from `tiny-voca`)
-Inspection of `n4ze3m/tiny-voca` (`align.py`) showed that learned Gaussian/MAS alignment collapses at the ~3–5M parameter scale (BOS/space tokens absorb frames). We therefore adopt `tiny-voca`'s proven **offline CTC forced alignment** pipeline:
-- Run Apache-2.0 `facebook/wav2vec2-lv-60-espeak-cv-ft` + `torchaudio.functional.forced_align` (training-data annotation only; never exported).
-- Combine phoneme onset times with acoustic energy silence detection to assign pause frames strictly to explicit pause-capable tokens (`<bos>`, `<eos>`, punctuation, `<sp>`).
-- **Automated bad-pause filter:** Automatically reject/skip teacher clips with unexpected interior silence (`≥ 100 ms`) on a plain `<sp>` boundary inside a short unpunctuated phrase, preventing stochastic teacher hesitations from entering training data.
-
-### 5.3 Pitch Targets
-Frame-level F0 is extracted at a 256-sample hop on the GB10 GPU using pure-PyTorch **`RMVPE`** or **`torchfcpe` (`FCPE`)**—avoiding `pyworld` (which has `aarch64` build friction and performs worse on creaky/glottalized speech). F0 is converted to log-F0 with a voiced/unvoiced flag and normalized per speaker.
-
-**Mandatory Day-1 check (Spike B0):** Inspect extracted F0 and voicing flags on glottalized *ngã* and *nặng* minimal pairs before training. Pitch trackers frequently halve F0 or mark glottal creak as unvoiced (`0 Hz`); verify interpolation and aperiodicity targets handle this cleanly.
-
-### 5.4 Losses
-
-| Stage | Loss |
-|---|---|
-| Default | Multi-resolution STFT loss + **log-mel L1** (required for MAS stability) + L1 on log-duration, log-F0, voicing, energy + alignment loss (CTC/forward-sum + binarization KL) |
-| Only if buzz or metallic artifacts remain after DSP fallback rungs | Add a lightweight multi-period/multi-resolution discriminator (training-only) |
-
-Starting without a GAN keeps training stable and fast; a 5–10 h Spike B1 run should finish in a few hours on GB10.
+### 5.4 Losses and schedule
+Multi-resolution STFT + log-mel + F0 + pitch spread + duration + pause + voicing + energy. 26,000 steps, lr 4e-4 cosine. A GAN (5 × MPD, 1 × MRD, gradient-norm matched) joins at step 12,000. v0.2.1 is an 8,000-step fine-tune.
 
 ### 5.5 Export
-- PyTorch → ONNX (opset 17), with dynamic `T` (tokens) and `N` (frames).
-- Length regulator uses cumulative duration rounding + `CumSum` + `Gather` so it exports cleanly without dynamic loops.
-- Deterministic noise table bundled as an initializer/buffer (or deterministic PRNG) for exact reproducibility.
-- Parity test: ONNX vs. PyTorch output on the evaluation set (max abs waveform difference, identical durations, bit-exact repeat runs).
-- Precision is chosen by measurement, not assumption (see §7.2).
+Opset 17, FP16 storage with FP32 compute; the fixed STFT kernels are also stored in FP16. The duration head, STFT envelopes, ramp and `spec_mask` stay FP32. Checks on each export: identical durations against PyTorch, bit-exact repeat runs, no `DFT` ops.
 
 ---
 
-## 6. ONNX Model Interface (V1)
+## 6. ONNX Interface (v0.2.2)
 
 | Input | Type | Shape |
 |---|---|---|
-| `phoneme_ids` | int64 | [1, T] |
-| `tone_ids` | int64 | [1, T] |
-| `syl_pos` | int64 | [1, T] |
-| `speed` | float32 | [1] |
-| `pitch_shift` | float32 | [1] |
-| `pause` | float32 | [1] |
+| `phoneme_ids`, `tone_ids`, `syl_pos` | int64 | [1, T] |
+| `voice_id` (0 Mai Anh, 1 Quỳnh Anh, 2 Trúc Ly) | int64 | [1] |
+| `speed`, `pitch_shift`, `pause` | float32 | [1] |
+| `stress` (required from v0.2.2) | float32 | [1, T, 3] |
 
-| Output | Type | Shape |
-|---|---|---|
-| `audio` | float32 | [1, N × 256] |
-| `durations` | int64 | [1, T] (frames per token; used for word/sentence timing callbacks) |
+Outputs: `audio` float32 [1, N × 256], `durations` int64 [1, T].
 
 ---
 
 ## 7. Browser Runtime
 
 ### 7.1 Threads
-- **Web Worker:** front-end (normalizer + rule-based VI G2P) + ONNX inference. The UI thread never blocks.
-- **Main thread:** `AudioContext` + `AudioWorklet` ring buffer for gapless playback of chunk N while chunk N+1 is synthesized.
-- **Single WASM thread by default.** Multi-threaded WASM requires cross-origin isolation (COOP/COEP headers), which many integrators cannot set. It is an opt-in optimization, not a requirement.
+Worker: front-end and inference on one WASM thread with SIMD (no COOP/COEP headers needed). Main thread: `AudioWorklet` queue, falling back to buffer sources where worklets are unavailable (plain-HTTP LAN).
 
-### 7.2 Precision and Size
-Candidates benchmarked in Spike A:
+### 7.2 Size
 
-| Variant | Weights size (3.2–4.5M params) | Notes |
-|---|---|---|
-| FP32 | ~13–18 MB | Baseline |
-| FP16-stored weights + `Cast(FP16→FP32)` compute | ~6.5–9 MB (~5.5–8 MB compressed) | Halves download with ~zero quality risk; keeps fast FP32 WASM SIMD kernels. **Measure Safari/iOS cold-start peak RAM** from load-time dequantization. |
-| INT8 dynamic (Transformer only, DSP head FP32) | ~3.5–4.5 MB | Use only if measured faster in WASM *and* passes listening checks |
-
-Note: FP16 weights barely compress under Gzip/Brotli, and ORT-web CPU/WASM does not accelerate native FP16 math—so always keep compute in FP32 (or benchmarked INT8).
-
-**Download budget** (all compressed Brotli/Gzip transfer sizes, measured in Spike A):
-
-| Item | Budget / Expected |
+| Item | Size |
 |---|---|
-| Model (FP16-stored, ≤ 3.5–4M params) | ≤ 7 MB |
-| Rule-based VI G2P + JSON overrides | ≤ 100 KB |
-| `onnxruntime-web` WASM + JS (default build) | ~3.5–5 MB compressed |
-| SDK JS | ≤ 100 KB |
-| **Total** | **~9.5–12.5 MB (target ≤ 15 MB)** |
+| Model | 14.33 MB raw, 12.39 MB Brotli |
+| `g2p.js` | ~15 KB gzipped |
+| `en_lexicon.js` | ~250 KB gzipped; optional, unknown words then use letter rules |
 
-Dropping `sea_g2p.bin` keeps the default `onnxruntime-web` build comfortably within 15 MB compressed, avoiding the maintenance cost of a custom Emscripten ORT build unless a larger Vocos head pushes the total over budget.
-
-### 7.3 Latency Model
-For a chunk with audio duration *D*:
-
-`latency(chunk) ≈ G2P time + RTF × D + worker↔main transfer`
-
-With the short first chunk (D ≈ 2 s) and RTF 0.10–0.15, synthesis takes about 200–300 ms. That is why the TTFA target is **≤ 300 ms warm** (model already loaded and the session warmed). Cold start (fetch from cache, create the session, warm-up run) and mobile peak memory are measured and reported separately.
-
-A session warm-up (a dummy inference at load) is part of `create()`, so the first real call does not pay JIT or allocation costs.
+### 7.3 Latency
+A short first chunk keeps time-to-first-audio independent of text length. Native single-thread RTF is 0.0123; headless Chromium on the same machine shows about 0.023–0.028. Session creation includes a warm-up run.
 
 ### 7.4 Caching
-Model weights (and optional override JSON) are stored in Cache Storage, keyed by content hash, so updates invalidate cleanly. Offline playback works after the first load.
+Weights live in Cache Storage, keyed by URL. Script URLs carry `?v=<release>` so a returning visitor never mixes an old `g2p.js` with a new worker. Bump it each release, and upload the model before the demo.
 
 ---
 
-## 8. Evaluation Harness (the iteration engine)
+## 8. Evaluation
 
-One command scores any checkpoint on the local GB10 and writes a row to a results table plus audio to a static listening page.
-
-### 8.1 Automatic Metrics (every checkpoint)
-
-| Metric | Definition | Why |
-|---|---|---|
-| **CER (with diacritics)** | `vinai/PhoWhisper` (medium or large) transcript vs. input text, diacritics kept | Tone errors appear as wrong diacritics; runs fast locally on GB10 |
-| **Relative CER** | `CER(synth) − CER(reference recordings of the same speaker)` | Removes ASR bias; the absolute number is meaningless alone |
-| **Tone accuracy** | % of target syllables in **carrier-sentence** minimal pairs whose diacritic is recognized correctly by `PhoWhisper`, cross-checked against extracted F0 contours | Directly measures the core claim without Whisper LM hallucination on isolated syllables |
-| **Artifact proxy (UTMOS)** | UTMOS score (acoustic smoothness only) | Cheap trend signal for buzz/metallic artifacts; **not** valid for Vietnamese tone accuracy (UTMOS is English-trained) |
-| **RTF** | Local ONNX CPU 1-thread RTF (regression tracker only) + real browser WASM RTF at gates | Local Cortex-X925 (`aarch64`) RTF catches regressions, but Safari/iOS WASM must be measured on real devices |
-
-### 8.2 Fixed Evaluation Sets
-- **Tone minimal pairs (~60 target syllables in neutral carrier sentences):** e.g., `"Từ tiếp theo là ma / mà / má / mả / mã / mạ."`, `"Đọc rõ chữ ba / bà / bá / bả / bã / bạ."`, across onsets and codas, especially *ngã* vs. *hỏi* and *nặng* with stop codas (*-p, -t, -c, -ch*). Never evaluate minimal pairs as isolated single words through an ASR.
-- **Normalization set (~50 sentences):** numbers, dates, currency, percentages, abbreviations.
-- **General set (~100 sentences):** news, dialogue, long sentences, questions.
-
-### 8.3 Human Checks (decision gates only)
-- **Blind A/B preference:** 5–10 native Northern listeners, ~20 sentence pairs, compared against **Piper `vi_VN-vais1000-medium`** (~30–60 MB, 22.05 kHz—the reliable browser baseline; smaller Piper `vi_VN` checkpoints are 16 kHz and have known WASM runtime errors).
-- **Small MOS test:** only for the final V1 sign-off.
-
----
-
-## 9. Phase 0 Spikes (4–5 Day Local GB10 Plan)
-
-| Spike | Question | Method | Budget | Kill / pivot signal |
-|---|---|---|---|---|
-| **C: Env & data ceiling** | Does PyTorch CUDA work cleanly on GB10 (`aarch64`), and what is our best legal data path? | Verify GB10 CUDA env; inspect `VieNeu-TTS-140h` speaker duration histogram; generate & score 200 `VieNeu-TTS` (Apache-2.0) clips with `PhoWhisper` | Day 0 (2–4 h) | Poor teacher CER/tones *and* no legal 15–20 h single-speaker source → re-scope data before any model work |
-| **A: Speed & ops** | Does the adapted `tiny-voca` graph run fast enough in browsers, and do all ops work in WASM? | Export §4 model (plus ~1M Vocos-style alternative) with **random weights**; run in ORT-web WASM 1-thread on Chrome desktop, Safari iOS, mid-range Android; measure sizes & RAM | Day 1 (1 day) | RTF > 0.20 on reference iPhone, Safari OOM, or unsupported ops → shrink or redesign before training |
-| **B0: Oracle DSP copy-synthesis** | Can the ~25k DSP head physically render glottalized *ngã*/*nặng* given ground-truth mel + F0? | Audit `RMVPE` vs. `torchfcpe` on *ngã*/*nặng*; train **only** the DSP head (+ tiny mapper) on 1–2 h Northern female audio | Day 1 (2–4 h on GB10) | Buzzy/metallic *ngã*/*nặng* under oracle inputs → immediately test §4.4 fallback rungs (per-band aperiodicity → learned harmonics → Vocos-1M) before full TTS |
-| **B1: End-to-end tone quality** | Can the full ~3.2–4.5M model render all 6 tones cleanly from text? | Build parity-tested Python/TS rule-based G2P + eval harness; train on 5–10 h single female voice (MAS, no GAN); ablate `syl_pos` | Days 2–4 (~2 days) | Tone accuracy far below reference recordings or fails after approved fallbacks → stop |
-
-**Gate to Phase 1:** C, A, B0, and B1 pass, and blind native listeners prefer the Spike B1 model over Piper `vi_VN-vais1000-medium` (or rate it on par at less than half the size).
-
----
-
-## 10. Deferred (Later)
-
-Kept out of V1 deliberately. The architecture does not block them.
-
-| Item | Path when needed |
+| Check | Method |
 |---|---|
-| More voices | Add a `voice_id` embedding; multi-speaker pretraining |
-| Southern / Central dialects | Deterministic dialect rewrite rules in the rule-based G2P (e.g., Southern *hỏi*/*ngã* merge, initial and coda shifts), then retrain with dialect-matched tokens |
-| English code-switching | Optional English G2P branch + English-bearing training data; `tone_id = 0` for English phonemes |
-| WebGPU backend | Progressive enhancement; WASM remains the guaranteed path |
-| Multi-threaded WASM | Opt-in when the host page is cross-origin isolated |
-| Sub-sentence streaming | Chunked decoder over the frame sequence; only if the TTFA target cannot be met otherwise |
+| General CER | `PhoWhisper-medium`, free-running from text, diacritics kept |
+| Tones | 48 minimal pairs in carrier sentences; wider version with 3 carriers and 2 recognizers |
+| *p* sounds | Phoneme recognizer on held-out sentences |
+| Foreign words | Does `whisper-large-v3-turbo` write the English word in a Vietnamese carrier sentence? |
+| Rhythm | nPVI over vowel-to-vowel intervals inside foreign words (0 = perfectly even beat) |
+| Front-end | `tests/test_g2p_lexicon.py`: expected readings, fuzzing, idempotence, Python/JS/TS parity (62,435 texts for v0.2.2) |
+| Regression | Vietnamese without foreign words must give identical audio when weights are unchanged (max difference 0 on 60 sentences) |
+| Demo | Headless Chromium: load, speak, change controls, switch model, no console errors |
+| Final | Human listening on side-by-side pages |
+
+---
+
+## 9. Status Against the PRD
+
+| Target | Result |
+|---|---|
+| RTF ≤ 0.15 laptop, ≤ 0.20 phone (WASM) | About 0.023–0.028 in headless Chromium on the development machine. **No recorded measurement on an iPhone or a mid-range Android** |
+| Model ≤ 7 MB compressed, total ≤ 15 MB | **Missed.** The model alone is 12.39 MB; with the runtime the total is probably slightly above 15 MB (not itemized) |
+| Tone accuracy ≥ 95% | **Missed.** 79.2 / 91.7 / 75.0% (Quỳnh Anh / Trúc Ly / Mai Anh). The teacher scored 89.6% on its own audio (Mai Anh), so 95% was above the measured ceiling |
+| CER within 2 points of reference | Mai Anh 0.2% against a teacher at 0.07%; Quỳnh Anh 0.09%. Trúc Ly 7–8%, cause unknown |
+| Blind A/B against Piper, MOS ≥ 3.8 | **No results recorded** |
+
+---
+
+## 10. Deferred
+
+| Item | Path |
+|---|---|
+| Consonant clusters (*cl-*, *st-*) | Fine-tune on foreign-word speech, after the teacher passes a listening test |
+| Breath in long unpunctuated sentences | Phrase-break prediction or data |
+| Emotion | Needs clean, licensed Northern emotional speech |
+| Southern / Central dialects, male voices | Dialect rewrite rules plus matching data |
+| WebGPU, multi-threaded WASM | Progressive enhancement only |
+| Sub-sentence streaming | Only if time-to-first-audio becomes a problem |
+
+---
+
+## 11. Lessons Learned
+
+### 11.1 Timeline
+
+| Release | Challenge | What fixed it |
+|---|---|---|
+| v0.1 | Static from tiny DSP vocoders; alignment collapse | Vocos head, offline CTC alignment |
+| v0.2 | "Large hall" echo; one voice only | HN-Vocos (phase locked to pitch); voice embeddings (+1.5 KB) |
+| v0.2.1 | Skipped commas; *p* not heard as *p* | Minimum pauses in the graph; *p*-rich fine-tune |
+| v0.2.2 | Foreign words spelled out, flat and evenly spaced | CMUdict readings; `stress` input; uneven timing |
+
+### 11.2 Vocoder
+
+| Tried | Result |
+|---|---|
+| 25.8k source-filter | Static on voiced words (spectral loss only); with a GAN, still static on *r/s* |
+| 125k direct-bin source-filter | Best STFT loss of the oracle test (0.859), still less natural than Vocos |
+| Vocos 1024 | Clean, but a mild hall echo: phase is predicted freely per frame |
+| Vocos 512 | Smaller (8.74 MB), but tones drop from 79.2% to 70.8% |
+| iSTFTNet-mini | Smallest, fastest, **lower** mel loss (0.399 against 0.417), and unusable by ear |
+| **HN-Vocos** | No echo, no static. Shipped |
+
+- **Loss did not predict quality.** Twice a candidate with a better loss sounded worse (125k source-filter on STFT; iSTFTNet-mini on STFT and mel).
+- **Find the cause before adding capacity.** The echo was a phase problem; locking phase to the pitch oscillator solved it.
+- **Whatever no loss covers will drift.** End-of-clip pops came from DC and Nyquist bins the spectral loss ignores. Masking them was a one-line cure.
+- **GAN cost is in the discriminator.** 3 × MRD cost 210 ms a step against 25 ms for MPD. 5 × MPD + 1 × MRD was enough.
+
+### 11.3 Data and alignment
+
+| Tried | Result |
+|---|---|
+| Learned MAS alignment | Not adopted: upstream code showed it collapsing onto BOS and spaces at this size. Offline CTC had 0 failures |
+| `pyworld`, `pyin` pitch | Slow, and they lose creaky *ngã/nặng*. `torchfcpe` tracks 96–100% of voiced frames |
+| Wikipedia shards 1–2 | 87–98.5% bot-written species stubs. Use shard 0 with filters |
+| Non-commercial or unlicensed corpora | Excluded from public weights |
+
+- **Check what the data contains.** Quỳnh Anh's 4 h had 6 *p* onsets. Adding 0.8 h of targeted speech moved recognition of *p* from 28% to 85%, and the other voices improved too (41 → 81%, 61 → 87%) without data of their own.
+- **The student copies the teacher's faults.** The teacher skips about 53% of commas, so the student did too. A minimum pause in the graph fixed it without new data.
+- **Measure the teacher first.** It sets the ceiling; the 95% tone target ignored that.
+- **Fine-tuning has side effects.** Quỳnh Anh's 48-word tone score fell from 87.5% to 79.2% while a wider test showed no clear change. Small tests are noisy: report both.
+
+### 11.4 Export and browser
+
+- `DFT` ops, large FP32 `Constant` nodes and plain float32 phase accumulation all needed replacing. Converting initializers alone to FP16 misses the STFT kernels.
+- JavaScript `\b` is not Unicode-aware: it split `đ` from `điểm` and read "1.250 điểm" as money. Use explicit lookaheads in both languages.
+- Two implementations stay equal only under test. Generate tables from one source, and move logic to build time when possible.
+- Stale caches are a release risk, not a detail (§7.4).
+- A workflow that fails on every push stops being noticed. The GitHub Pages deploy failed on every push, from the first one, because Pages is not enabled in the repository settings.
+
+### 11.5 Foreign words, stress and rhythm (v0.2.2)
+
+**Readings.** Letter rules read *Lake* as "lac". Three options were considered: more rules, a per-word language guess, a pronunciation dictionary. The dictionary won: CMUdict covers 61% of foreign tokens in Vietnamese Wikipedia, and 250 KB is small beside the model. With the new readings alone, Whisper recognised 82 of 300 test words instead of 49.
+
+**Flat stress.** Better readings still sounded robotic. Measurement showed why: in *Palsada* the unstressed "sa" (277 ms) was longer than "pan" (213 ms). Ablation, 400 words recognised:
+
+| Change | Recognised |
+|---|---:|
+| None | 121 |
+| Longer stressed syllable (× 1.3) | **90** |
+| Higher pitch on it (+1.5 st) | 123 |
+| More energy on it | 120 |
+| Shorter unstressed syllables (× 0.78) | 123 |
+| Shorter inserted vowels | 128 |
+
+The textbook cue, lengthening the stressed syllable, was the only harmful one.
+
+**Even beat.** Listening then showed that stress without timing is not enough: syllables still arrived about 200 ms apart. Compressing the **middle** syllables (vowel × 0.45) and inserted vowels (× 0.35) while the last one returns to normal length fixed it. Tuned on one set of words, confirmed on 400 others:
+
+| Held-out, range over 3 voices | nPVI | Recognised of 400 |
+|---|---:|---:|
+| No stress | 13–19 | 113–131 |
+| Pitch and energy with mild shortening | 22–24 | 127–132 |
+| **Shipped timing** | **40–48** | **145–148** |
+
+**Other findings**
+- Strong settings sound worse to people and machines alike: × 1.5 was too much by ear, and in the first version it halved recognition (82 to 41 of 300 words).
+- Weak *-er* endings are better level ("ơ", 46 of 120) than falling ("ờ", 28).
+- Conventional Vietnamese spellings are not always the best target. We A/B tested a dozen spelling choices, and some intuitions lost (*-tion* "sần" 47 against "sân" 34).
+- Three-letter compound parts split foreign names wrongly (*amidala*, *programa*), so only a short whitelist is allowed.
+
+**Not solved.** Initial clusters: 2 of 120 words recognised for *cl-/br-*, 4 of 120 for *st-*. Two-syllable words have no middle to compress. These are limits of a model that only ever heard Vietnamese syllables.
+
+### 11.6 How to measure
+
+- **Ears decide; metrics explain.** The user's complaints (echo, flat stress, even spacing) were each right before any metric showed them. The job of measurement was to find the cause and stop us fooling ourselves.
+- **ASR scores are lower bounds and have priors.** Whisper often writes a correct reading as Vietnamese syllables. Use it to compare variants, not as an absolute score.
+- **Tune and report on different words,** and repeat on every voice.
+- **Change one thing at a time.** The first stress preset bundled several changes; only an ablation showed that one was harmful.
+- **Guard what already works.** Identical audio on ordinary text made the stress change safe to ship.
+- **Differences people cannot hear are not worth tuning.** Three final timing variants scored differently but sounded the same, so we stopped.
+
+### 11.7 Process that worked
+
+1. Reproduce the complaint with numbers.
+2. Find the cheapest layer that can fix it: text rules, then graph controls, then fine-tuning, then architecture.
+3. Build a listening page with the old version beside the new.
+4. Confirm on held-out data, all voices, and parity tests.
+5. Test the real demo in a browser, then publish model → demo → code.

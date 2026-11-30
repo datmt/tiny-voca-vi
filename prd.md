@@ -1,5 +1,7 @@
 # Product Requirements Document (PRD): TinyVoca-Vi (In-Browser Vietnamese TTS Engine)
 
+> **Note:** this is the original V1 plan. Several choices changed (vocoder, alignment, GAN, voices, download budget). See [`architecture.md`](architecture.md) for the system as built, results against these targets (§9) and lessons learned (§11).
+
 | Field | Details |
 | --- | --- |
 | **Project Name** | TinyVoca-Vi (working title) |
