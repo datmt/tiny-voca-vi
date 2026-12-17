@@ -1,9 +1,10 @@
 // TinyVoca-Vi Web Worker: single-thread ORT-web WASM inference + Cache Storage + chunking.
 const ORT_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
-importScripts(ORT_CDN + "ort.wasm.min.js", "./en_lexicon.js?v=0.2.2", "./g2p.js?v=0.2.2");
+importScripts(ORT_CDN + "ort.wasm.min.js", "./en_lexicon.js?v=0.2.3", "./g2p.js?v=0.2.3");
 
-const MODEL_URL = "./assets/tiny-voca-vi-v0.2.2.onnx";
+const MODEL_URL = "./assets/tiny-voca-vi-v0.2.3.onnx";
 const HF_FALLBACK_MAP = {
+  "./assets/tiny-voca-vi-v0.2.3.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.3-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi-v0.2.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.2-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi-v0.2.1.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2.1-hnvocos-fp16.onnx",
   "./assets/tiny-voca-vi-v0.2.onnx": "https://huggingface.co/datmt24/tiny-voca-vi/resolve/main/onnx/tiny-voca-vi-v0.2-hnvocos-fp16.onnx",

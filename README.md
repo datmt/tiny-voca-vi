@@ -1,6 +1,6 @@
-# TinyVoca-Vi (v0.2.2)
+# TinyVoca-Vi (v0.2.3)
 
-Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **3 Northern Vietnamese female voices in ONE ONNX file**, **24 kHz mono**) Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
+Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **Northern Vietnamese voices in ONE ONNX file (v0.2.3: male + female; v0.2.x: 3 female)**, **24 kHz mono**) Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
 
 - **Live Browser Demo (GitHub Pages):** [datmt.github.io/tiny-voca-vi](https://datmt.github.io/tiny-voca-vi/)
 - **Live Browser Demo (Hugging Face Space):** [huggingface.co/spaces/datmt24/tiny-voca-vi](https://huggingface.co/spaces/datmt24/tiny-voca-vi)
@@ -8,6 +8,15 @@ Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **3 Northern Vietn
 - **Design docs:** [architecture.md](architecture.md) (as built, with [lessons learned](architecture.md#11-lessons-learned)) · [prd.md](prd.md) · [v0.2_plan.md](v0.2_plan.md)
 
 ---
+
+## What's New in v0.2.3
+
+- **A Northern male voice and a new Northern female voice:** `voice_id = 0` is the male voice and `voice_id = 1` the female voice. This is a new model trained from scratch, not a fine-tune of v0.2.x, and the v0.2.x models (3 female voices) are unchanged and still available.
+- **Trained on speech from VoxCPM2:** 10.0 h (4.98 h male, 5.02 h female) generated with [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) (Apache-2.0), cloned from two reference clips that VoxCPM2 itself generated, so no recording of a real person is involved. Texts are Vietnamese Wikipedia sentences plus number sentences. Clips with missing words, odd length or a different voice were set aside (22 of 4,088 male, 12 of 3,982 female).
+- **Same architecture and ONNX interface as v0.2.2:** 4.77M parameters, 12.38 MB Brotli, native single-thread RTF 0.0129. 26,000 steps took 53 minutes on one GB10. The `stress` input and minimum pauses at punctuation work as in v0.2.2.
+- **Scores, stated plainly** (the ONNX file, free-running, `vinai/PhoWhisper-medium`): general-sentence CER 0.62% (male) and 0.21% (female); 48-pair tone test 81.3% (male) and 85.4% (female). The female voice scores 33% on *hỏi* pairs; the test has few words per tone, so treat per-tone numbers as a hint.
+- **"linh" after "trăm":** VoxCPM2 tends to drop the word in *ba trăm linh năm*, so the training text writes a comma before *linh* to keep the word in the clip. Number sentences were included in the training data.
+- **Known limits:** a slight auto-tuned quality, which is already audible in some of the VoxCPM2 recordings the model learned from. Each voice has only 5 h of speech.
 
 ## What's New in v0.2.2
 
@@ -42,7 +51,8 @@ Evaluated free-running from raw Vietnamese text with `vinai/PhoWhisper-medium` (
 
 | Release / Variant | Voices | Params | ONNX FP16 (Raw / Brotli) | Native 1T RTF | Minimal-Pair Tone Acc (48 pairs) | Notes |
 |---|---:|---:|---:|---:|---:|---|
-| **`v0.2.2-hnvocos`** *(recommended)* | **3** | **4.77M** | `14.33 MB` / `12.39 MB` | **`0.0123`** (~80× RT) | as v0.2.1 (same weights) | Foreign words with stress, `stress` input |
+| **`v0.2.3-hnvocos`** *(male + female)* | **2** | **4.77M** | `14.33 MB` / `12.38 MB` | **`0.0129`** (~78× RT) | 81.3% (*male*) · 85.4% (*female*) | Retrained on VoxCPM2 speech; CER 0.62% / 0.21% |
+| **`v0.2.2-hnvocos`** *(3 female voices)* | **3** | **4.77M** | `14.33 MB` / `12.39 MB` | **`0.0123`** (~80× RT) | as v0.2.1 (same weights) | Foreign words with stress, `stress` input |
 | `v0.2.1-hnvocos` | **3** | **4.77M** | `14.32 MB` / `12.39 MB` | **`0.0125`** (~80× RT) | 79.2% (*Quỳnh Anh*) · 91.7% (*Trúc Ly*) · 75.0% (*Mai Anh*); wider test 86.6 / 84.0 / 79.5% | Minimum pauses, clear *p*, `0.09%` CER (*Quỳnh Anh*) |
 | `v0.2-hnvocos` | **3** | **4.77M** | `14.32 MB` / `12.37 MB` | **`0.0125`** (~80× RT) | **87.5%** (*Quỳnh Anh*) · **85.4%** (*Trúc Ly*) · **77.1%** (*Mai Anh*) | Echo-free `HN-Vocos`, `0.16%` general CER (*Quỳnh Anh*), `dur_exact=True`, `has_dft=False` |
 | `v0.1-1024` | 1 | 4.66M | `13.84 MB` / `9.99 MB` | `0.0098` (~102× RT) | `79.2%` (*Mai Anh*) | `0.00%` general CER; mild hall echo |
@@ -104,3 +114,4 @@ Licensed under **Apache-2.0** (see [LICENSE](LICENSE)).
 - Training audio distilled from [`pnnbao-ump/VieNeu-TTS-v3-Turbo`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) (Apache-2.0, presets *Mai Anh*, *Quỳnh Anh*, *Trúc Ly*) over Vietnamese Wikipedia prose (`wikimedia/wikipedia` `20231101.vi`, CC BY-SA 4.0).
 - English readings derived from [CMUdict](https://github.com/cmusphinx/cmudict) (BSD-style, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)); the word selection uses Vietnamese Wikipedia document counts.
 - Forced alignment performed offline with `facebook/wav2vec2-lv-60-espeak-cv-ft` (Apache-2.0); evaluation & filtering scored with `vinai/PhoWhisper-medium` (BSD-3-Clause).
+- Training audio for v0.2.3 generated with [`openbmb/VoxCPM2`](https://huggingface.co/openbmb/VoxCPM2) (Apache-2.0; no code or weights redistributed) over Vietnamese Wikipedia sentences. Clips were checked with `vinai/PhoWhisper-medium` and `microsoft/wavlm-base-plus-sv` (used only to flag clips; nothing from them is in the model).

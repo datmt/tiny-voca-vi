@@ -39,3 +39,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## VoxCPM2 (training audio of v0.2.3)
+
+The v0.2.3 weights were trained on speech generated with VoxCPM2 (https://huggingface.co/openbmb/VoxCPM2), released under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), which allows commercial use. No VoxCPM2 code or weights are included in this repository or in the released files. Generated clips were checked with `vinai/PhoWhisper-medium` (BSD-3-Clause) and `microsoft/wavlm-base-plus-sv`; both were used only to flag clips, and nothing from them is redistributed.

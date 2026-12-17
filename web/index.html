@@ -51,14 +51,15 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>TinyVoca-Vi <span class="badge">v0.2.2 · 4.77M params</span> <span class="badge">3 Voices</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
-  <p class="sub">Northern Vietnamese neural TTS (3 female voices in 1 ONNX file, voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + rule-based G2P (~15 KB) and an English word list (~250 KB gzipped). No server, no Python.</p>
+  <h1>TinyVoca-Vi <span class="badge">v0.2.3 · 4.77M params</span> <span class="badge">male + female</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
+  <p class="sub">Northern Vietnamese neural TTS (v0.2.3: one male and one female voice in 1 ONNX file; v0.2.x: 3 female voices; voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + rule-based G2P (~15 KB) and an English word list (~250 KB gzipped). No server, no Python.</p>
 
   <div class="card">
     <div class="status-bar">
       <div><span id="dot" class="dot"></span><span id="statusText">Starting worker...</span></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <select id="modelSelect" style="background:#10141c;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px;">
+          <option value="./assets/tiny-voca-vi-v0.2.3.onnx">v0.2.3 (male + female voices · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.2.onnx">v0.2.2 (foreign words with stress · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.1.onnx">v0.2.1 (better pauses and p sounds · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.onnx">v0.2 HN-Vocos (3 voices · echo-free · 14.3 MB)</option>
@@ -73,9 +74,6 @@
 
   <div class="card">
     <div class="voice-row" id="voiceRow">
-      <button class="voice-btn active" data-voice="1"><span class="vname">Quỳnh Anh</span><span class="vdesc">Storytelling · clearest tones</span></button>
-      <button class="voice-btn" data-voice="2"><span class="vname">Trúc Ly</span><span class="vdesc">Youngest · expressive</span></button>
-      <button class="voice-btn" data-voice="0"><span class="vname">Mai Anh</span><span class="vdesc">News anchor · crisp</span></button>
     </div>
     <textarea id="textInput">Mỗi ngày, em đều dậy sớm, chạy bộ quanh hồ Hoàn Kiếm khoảng ba mươi phút.</textarea>
     <div class="presets">
@@ -133,7 +131,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("./worker.js?v=0.2.2");
+const worker = new Worker("./worker.js?v=0.2.3");
 
 let audioCtx = null;
 let workletNode = null;
@@ -144,7 +142,44 @@ let runId = 0;
 let collectedChunks = [];
 let lastSampleRate = 24000;
 let lastWavUrl = null;
-let selectedVoiceId = 1; // default: Quỳnh Anh (clearest tones)
+let selectedVoiceId = 1; // default: Quỳnh Anh in v0.2.x, the female voice in v0.2.3
+
+const LEGACY_VOICES = [
+  { id: 1, name: "Quỳnh Anh", desc: "Storytelling · clearest tones" },
+  { id: 2, name: "Trúc Ly", desc: "Youngest · expressive" },
+  { id: 0, name: "Mai Anh", desc: "News anchor · crisp" },
+];
+const V03_VOICES = [
+  { id: 1, name: "Female", desc: "Northern accent" },
+  { id: 0, name: "Male", desc: "Northern accent" },
+];
+function voicesFor(modelUrl) {
+  return String(modelUrl).includes("v0.2.3") ? V03_VOICES : LEGACY_VOICES;
+}
+function renderVoices(modelUrl) {
+  const set = voicesFor(modelUrl);
+  if (!set.some((v) => v.id === selectedVoiceId)) selectedVoiceId = set[0].id;
+  const row = $("voiceRow");
+  row.textContent = "";
+  for (const v of set) {
+    const btn = document.createElement("button");
+    btn.className = "voice-btn" + (v.id === selectedVoiceId ? " active" : "");
+    btn.dataset.voice = String(v.id);
+    const name = document.createElement("span");
+    name.className = "vname";
+    name.textContent = v.name;
+    const desc = document.createElement("span");
+    desc.className = "vdesc";
+    desc.textContent = v.desc;
+    btn.append(name, desc);
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      selectedVoiceId = v.id;
+      for (const b of row.querySelectorAll(".voice-btn")) b.classList.toggle("active", b === btn);
+    };
+    row.append(btn);
+  }
+}
 
 async function ensureAudio() {
   if (!audioCtx) {
@@ -235,7 +270,7 @@ worker.onmessage = ({ data }) => {
     $("dot").classList.add("ready");
     $("progBar").style.width = "100%";
     $("statusText").textContent = `Ready (${data.fromCache ? "cached" : "downloaded"}: fetch ${(data.fetchMs / 1000).toFixed(2)}s · session ${(data.sessionMs / 1000).toFixed(2)}s · warmup ${(data.warmupMs / 1000).toFixed(2)}s)`;
-    $("runtimeInfo").textContent = `Model: ${(data.modelBytes / 1e6).toFixed(2)} MB · ${data.hasVoiceId ? "3 Voices" : "1 Voice (v0.1)"} · WASM 1T`;
+    $("runtimeInfo").textContent = `Model: ${(data.modelBytes / 1e6).toFixed(2)} MB · ${data.hasVoiceId ? voicesFor(data.modelUrl).length + " Voices" : "1 Voice (v0.1)"} · WASM 1T`;
     $("mCold").textContent = `${(data.loadMs / 1000).toFixed(2)} s`;
     for (const btn of document.querySelectorAll(".voice-btn")) {
       btn.disabled = !data.hasVoiceId && Number(btn.dataset.voice) !== 0;
@@ -287,15 +322,6 @@ for (const chip of document.querySelectorAll(".chip")) {
   chip.onclick = () => { $("textInput").value = chip.dataset.text; };
 }
 
-for (const btn of document.querySelectorAll(".voice-btn")) {
-  btn.onclick = () => {
-    if (btn.disabled) return;
-    selectedVoiceId = Number(btn.dataset.voice);
-    for (const b of document.querySelectorAll(".voice-btn")) {
-      b.classList.toggle("active", b === btn);
-    }
-  };
-}
 
 $("speakBtn").onclick = async () => {
   await ensureAudio();
@@ -340,9 +366,11 @@ $("modelSelect").onchange = () => {
   $("dot").classList.remove("ready");
   $("speakBtn").disabled = true;
   $("progBar").style.width = "0%";
+  renderVoices($("modelSelect").value);
   worker.postMessage({ type: "init", modelUrl: $("modelSelect").value });
 };
 
+renderVoices($("modelSelect").value);
 worker.postMessage({ type: "init", modelUrl: $("modelSelect").value });
 </script>
 </body>
