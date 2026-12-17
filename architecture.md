@@ -212,6 +212,7 @@ Weights live in Cache Storage, keyed by URL. Script URLs carry `?v=<release>` so
 | v0.2 | "Large hall" echo; one voice only | HN-Vocos (phase locked to pitch); voice embeddings (+1.5 KB) |
 | v0.2.1 | Skipped commas; *p* not heard as *p* | Minimum pauses in the graph; *p*-rich fine-tune |
 | v0.2.2 | Foreign words spelled out, flat and evenly spaced | CMUdict readings; `stress` input; uneven timing |
+| v0.2.3 | One voice; no male | New 2-voice model trained on VoxCPM2 speech; see `voxcpm2_recipe.md`. Slight auto-tune inherited from the teacher; a higher Pitch Shift helps, most on the female voice |
 
 ### 11.2 Vocoder
 

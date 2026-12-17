@@ -16,7 +16,7 @@ Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **Northern Vietnam
 - **Same architecture and ONNX interface as v0.2.2:** 4.77M parameters, 12.38 MB Brotli, native single-thread RTF 0.0129. 26,000 steps took 53 minutes on one GB10. The `stress` input and minimum pauses at punctuation work as in v0.2.2.
 - **Scores, stated plainly** (the ONNX file, free-running, `vinai/PhoWhisper-medium`): general-sentence CER 0.62% (male) and 0.21% (female); 48-pair tone test 81.3% (male) and 85.4% (female). The female voice scores 33% on *hỏi* pairs; the test has few words per tone, so treat per-tone numbers as a hint.
 - **"linh" after "trăm":** VoxCPM2 tends to drop the word in *ba trăm linh năm*, so the training text writes a comma before *linh* to keep the word in the clip. Number sentences were included in the training data.
-- **Known limits:** a slight auto-tuned quality, which is already audible in some of the VoxCPM2 recordings the model learned from. Each voice has only 5 h of speech.
+- **Known limits:** a slight auto-tuned quality, which is already audible in some of the VoxCPM2 recordings the model learned from. Each voice has only 5 h of speech. A higher Pitch Shift hides the effect, most clearly on the female voice. Method and results: [`voxcpm2_recipe.md`](voxcpm2_recipe.md).
 
 ## What's New in v0.2.2
 
