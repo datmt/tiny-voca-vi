@@ -1,0 +1,480 @@
+{
+ "items": [
+  {
+   "id": "tone_000_ma_ngang",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là ma.",
+   "target_word": "ma",
+   "target_tone": "ngang"
+  },
+  {
+   "id": "tone_001_ma_huyền",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mà.",
+   "target_word": "mà",
+   "target_tone": "huyền"
+  },
+  {
+   "id": "tone_002_ma_sắc",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là má.",
+   "target_word": "má",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "tone_003_ma_hỏi",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mả.",
+   "target_word": "mả",
+   "target_tone": "hỏi"
+  },
+  {
+   "id": "tone_004_ma_ngã",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mã.",
+   "target_word": "mã",
+   "target_tone": "ngã"
+  },
+  {
+   "id": "tone_005_ma_nặng",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mạ.",
+   "target_word": "mạ",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "tone_006_ba_ngang",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là ba.",
+   "target_word": "ba",
+   "target_tone": "ngang"
+  },
+  {
+   "id": "tone_007_ba_huyền",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bà.",
+   "target_word": "bà",
+   "target_tone": "huyền"
+  },
+  {
+   "id": "tone_008_ba_sắc",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bá.",
+   "target_word": "bá",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "tone_009_ba_hỏi",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bả.",
+   "target_word": "bả",
+   "target_tone": "hỏi"
+  },
+  {
+   "id": "tone_010_ba_ngã",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bã.",
+   "target_word": "bã",
+   "target_tone": "ngã"
+  },
+  {
+   "id": "tone_011_ba_nặng",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bạ.",
+   "target_word": "bạ",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "tone_012_la_ngang",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là la.",
+   "target_word": "la",
+   "target_tone": "ngang"
+  },
+  {
+   "id": "tone_013_la_huyền",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là là.",
+   "target_word": "là",
+   "target_tone": "huyền"
+  },
+  {
+   "id": "tone_014_la_sắc",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là lá.",
+   "target_word": "lá",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "tone_015_la_hỏi",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là lả.",
+   "target_word": "lả",
+   "target_tone": "hỏi"
+  },
+  {
+   "id": "tone_016_la_ngã",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là lã.",
+   "target_word": "lã",
+   "target_tone": "ngã"
+  },
+  {
+   "id": "tone_017_la_nặng",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là lạ.",
+   "target_word": "lạ",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "tone_018_ta_ngang",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là ta.",
+   "target_word": "ta",
+   "target_tone": "ngang"
+  },
+  {
+   "id": "tone_019_ta_huyền",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là tà.",
+   "target_word": "tà",
+   "target_tone": "huyền"
+  },
+  {
+   "id": "tone_020_ta_sắc",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là tá.",
+   "target_word": "tá",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "tone_021_ta_hỏi",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là tả.",
+   "target_word": "tả",
+   "target_tone": "hỏi"
+  },
+  {
+   "id": "tone_022_ta_ngã",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là tã.",
+   "target_word": "tã",
+   "target_tone": "ngã"
+  },
+  {
+   "id": "tone_023_ta_nặng",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là tạ.",
+   "target_word": "tạ",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "tone_024_bo_ngang",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bo.",
+   "target_word": "bo",
+   "target_tone": "ngang"
+  },
+  {
+   "id": "tone_025_bo_huyền",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bò.",
+   "target_word": "bò",
+   "target_tone": "huyền"
+  },
+  {
+   "id": "tone_026_bo_sắc",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bó.",
+   "target_word": "bó",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "tone_027_bo_hỏi",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bỏ.",
+   "target_word": "bỏ",
+   "target_tone": "hỏi"
+  },
+  {
+   "id": "tone_028_bo_ngã",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bõ.",
+   "target_word": "bõ",
+   "target_tone": "ngã"
+  },
+  {
+   "id": "tone_029_bo_nặng",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là bọ.",
+   "target_word": "bọ",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "tone_030_mơ_ngang",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mơ.",
+   "target_word": "mơ",
+   "target_tone": "ngang"
+  },
+  {
+   "id": "tone_031_mơ_huyền",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mờ.",
+   "target_word": "mờ",
+   "target_tone": "huyền"
+  },
+  {
+   "id": "tone_032_mơ_sắc",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mớ.",
+   "target_word": "mớ",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "tone_033_mơ_hỏi",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mở.",
+   "target_word": "mở",
+   "target_tone": "hỏi"
+  },
+  {
+   "id": "tone_034_mơ_ngã",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mỡ.",
+   "target_word": "mỡ",
+   "target_tone": "ngã"
+  },
+  {
+   "id": "tone_035_mơ_nặng",
+   "category": "tone_minimal_pair",
+   "text": "Từ tiếp theo là mợ.",
+   "target_word": "mợ",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "stop_036_mát",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là mát.",
+   "target_word": "mát",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "stop_037_mạt",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là mạt.",
+   "target_word": "mạt",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "stop_038_bác",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là bác.",
+   "target_word": "bác",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "stop_039_bạc",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là bạc.",
+   "target_word": "bạc",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "stop_040_cấp",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là cấp.",
+   "target_word": "cấp",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "stop_041_cập",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là cập.",
+   "target_word": "cập",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "stop_042_tốt",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là tốt.",
+   "target_word": "tốt",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "stop_043_tột",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là tột.",
+   "target_word": "tột",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "stop_044_sách",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là sách.",
+   "target_word": "sách",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "stop_045_sạch",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là sạch.",
+   "target_word": "sạch",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "stop_046_khóc",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là khóc.",
+   "target_word": "khóc",
+   "target_tone": "sắc"
+  },
+  {
+   "id": "stop_047_khọc",
+   "category": "stop_coda_pair",
+   "text": "Từ tiếp theo là khọc.",
+   "target_word": "khọc",
+   "target_tone": "nặng"
+  },
+  {
+   "id": "gen_000",
+   "category": "general",
+   "text": "Hôm nay thời tiết Hà Nội mát mẻ, nắng nhẹ và không có mưa.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_001",
+   "category": "general",
+   "text": "Giá cổ phiếu hôm nay tăng bốn phẩy năm phần trăm, đạt một nghìn hai trăm năm mươi điểm.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_002",
+   "category": "general",
+   "text": "Chuyến tàu khởi hành lúc tám giờ ba mươi phút sáng tại ga Hà Nội.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_003",
+   "category": "general",
+   "text": "Bạn đã kiểm tra lại bản báo cáo tài chính quý ba chưa?",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_004",
+   "category": "general",
+   "text": "Mỗi ngày em đều dậy sớm chạy bộ quanh hồ Hoàn Kiếm khoảng ba mươi phút.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_005",
+   "category": "general",
+   "text": "Xin lỗi, anh có thể nói chậm lại một chút để tôi ghi chép được không?",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_006",
+   "category": "general",
+   "text": "Ngày hai mươi chín tháng mười một năm hai nghìn không trăm hai mươi sáu.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_007",
+   "category": "general",
+   "text": "Chiếc áo này có giá năm trăm năm mươi nghìn đồng, đã bao gồm thuế.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_008",
+   "category": "general",
+   "text": "Tiếng Việt có sáu thanh điệu rất rõ ràng, đặc biệt là thanh ngã và thanh nặng.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_009",
+   "category": "general",
+   "text": "Sau cơn mưa rào buổi chiều, bầu không khí trở nên trong lành và dễ chịu hơn hẳn.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_010",
+   "category": "general",
+   "text": "Công nghệ trí tuệ nhân tạo đang thay đổi cách con người làm việc và học tập mỗi ngày.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_011",
+   "category": "general",
+   "text": "Mùa thu ở miền Bắc có gió heo may, hoa sữa thơm nồng trên từng góc phố cổ.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_012",
+   "category": "general",
+   "text": "Đề nghị quý khách giữ trật tự và tắt chuông điện thoại trước khi buổi họp bắt đầu.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_013",
+   "category": "general",
+   "text": "Họ đã thảo luận kỹ lưỡng suốt hai tiếng đồng hồ nhưng vẫn chưa đi đến thống nhất.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_014",
+   "category": "general",
+   "text": "Nếu không có gì thay đổi, cuối tuần này cả nhà sẽ về quê thăm ông bà ngoại.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_015",
+   "category": "general",
+   "text": "Những người bạn cũ gặp lại nhau sau mười năm xa cách, ai nấy đều rưng rưng xúc động.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_016",
+   "category": "general",
+   "text": "Quá trình xử lý âm thanh trên trình duyệt đòi hỏi mô hình phải thật nhỏ gọn và nhanh.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_017",
+   "category": "general",
+   "text": "Ngôi nhà cũ nằm nép mình dưới tán cây bàng già bên con đường nhỏ yên tĩnh.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_018",
+   "category": "general",
+   "text": "Anh ấy luôn giữ thái độ bình tĩnh và lắng nghe cẩn thận trước khi đưa ra quyết định.",
+   "target_word": null,
+   "target_tone": null
+  },
+  {
+   "id": "gen_019",
+   "category": "general",
+   "text": "Hãy bảo đảm rằng tất cả các tệp tin quan trọng đều đã được sao lưu an toàn.",
+   "target_word": null,
+   "target_tone": null
+  }
+ ]
+}

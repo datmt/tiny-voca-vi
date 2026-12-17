@@ -18,6 +18,8 @@ Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **Northern Vietnam
 - **"linh" after "trăm":** VoxCPM2 tends to drop the word in *ba trăm linh năm*, so the training text writes a comma before *linh* to keep the word in the clip. Number sentences were included in the training data.
 - **Known limits:** a slight auto-tuned quality, which is already audible in some of the VoxCPM2 recordings the model learned from. Each voice has only 5 h of speech. A higher Pitch Shift hides the effect, most clearly on the female voice. Method and results: [`voxcpm2_recipe.md`](voxcpm2_recipe.md).
 
+**Docs:** [Training on your own voice, step by step](docs/TRAINING_GUIDE.md) · [Architecture layer by layer](docs/ARCHITECTURE_LAYERS.md) · [Engineering record](architecture.md)
+
 ## What's New in v0.2.2
 
 - **Foreign words are read as English, with stress and rhythm:** about 39,000 English words and names are respelled from CMUdict (*lake* → "lếch", *update* → "ấp đết"). Other words keep the letter rules; main stress is guessed with the Latin rule (*Palsada* → **pan**-sa-đa).
