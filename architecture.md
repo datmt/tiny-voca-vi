@@ -1,6 +1,6 @@
 # Architecture: TinyVoca-Vi
 
-How the system works as built (**v0.2.2**), why each choice was made, and what we learned. Companion to [`prd.md`](prd.md).
+How the system works as built (**v0.2.2**; v0.2.3 and v0.2.4 keep the architecture and interface, see §11.1), why each choice was made, and what we learned. Companion to [`prd.md`](prd.md).
 
 The first version of this document was a plan. Several of its choices did not survive contact with data (source-filter vocoder, learned alignment, no GAN, single voice). §11 records what replaced them and why. The original plan is in git history (`git show v0.1.0:architecture.md`).
 
@@ -213,6 +213,7 @@ Weights live in Cache Storage, keyed by URL. Script URLs carry `?v=<release>` so
 | v0.2.1 | Skipped commas; *p* not heard as *p* | Minimum pauses in the graph; *p*-rich fine-tune |
 | v0.2.2 | Foreign words spelled out, flat and evenly spaced | CMUdict readings; `stress` input; uneven timing |
 | v0.2.3 | One voice; no male | New 2-voice model trained on VoxCPM2 speech; see `voxcpm2_recipe.md`. Slight auto-tune inherited from the teacher; a higher Pitch Shift helps, most on the female voice |
+| v0.2.4 | Pause inside *sư tử*; some word pairs missing from the text | 8,000-step fine-tune of v0.2.3 on 3.3 h of added coverage speech (`voxcpm2_recipe.md`). Fixes the pause; the male tone score on the 48-pair test fell from 81.3% to 70.8% (female rose from 85.4% to 89.6%), unconfirmed by ear |
 
 ### 11.2 Vocoder
 

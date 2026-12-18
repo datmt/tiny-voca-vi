@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tiny-voca-vi"
-version = "0.1.0"
+version = "0.2.4"
 description = "Ultra-lightweight (~4.5M) 24 kHz in-browser Northern Vietnamese TTS running 100% client-side in WASM"
 readme = "README.md"
 license = { text = "Apache-2.0" }

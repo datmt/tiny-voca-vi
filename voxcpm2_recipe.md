@@ -1,6 +1,6 @@
-# Recipe: training TinyVoca-Vi on VoxCPM2 speech (v0.2.3)
+# Recipe: training TinyVoca-Vi on VoxCPM2 speech (v0.2.3, v0.2.4)
 
-How the v0.2.3 male + female model was built, what it scored, and what we learned. All steps are scripts in `scripts/`.
+How the v0.2.3 male + female model was built, what it scored, and what we learned. v0.2.4 (a coverage fine-tune of it) is described in its own section below. All steps are scripts in `scripts/`.
 
 ## Approach
 
@@ -24,6 +24,27 @@ Run the PhoWhisper steps with `HF_HOME=<cache> HF_HUB_OFFLINE=1` (the model is g
 
 Model: 4.77M parameters, 14.33 MB (12.38 MB Brotli). The female *hỏi* pairs score 33%; per-tone numbers rest on few words.
 
+## v0.2.4: coverage fine-tune
+
+**Problem.** In *sư tử* (and some other word pairs) v0.2.3 left an audible pause between the two syllables. The original text had few examples of those pairs.
+
+**Fix** (`voxcpm_coverage_text.py`, `voxcpm_cov_run.sh`, `voxcpm_finetune.py`):
+
+1. 1,711 Wikipedia sentences chosen to add word pairs missing from the v0.2.3 text, plus 497 sentences containing *sư tử*, were generated with VoxCPM2 in the same two voices and passed through the same checks and alignment (3.3 h new speech).
+2. v0.2.3 was fine-tuned for 8,000 steps on its original 10 h plus the new speech (*sư tử* sentences repeated twice). lr 1.2e-4 cosine, GAN from step 400. Same architecture and ONNX interface.
+
+**Results** (ONNX FP16, 14.33 MB, 12.38 MB Brotli, RTF 0.0123 on one thread):
+
+| | v0.2.3 male | v0.2.4 male | v0.2.3 female | v0.2.4 female |
+|---|---|---|---|---|
+| Word-final vowel length error on *sư tử* sentences (frames) | 2.42 | 2.23 | 2.73 | 2.51 |
+| Tone accuracy (48 pairs) | 81.3% | **70.8%** | 85.4% | 89.6% |
+| CER, general sentences | 0.62% | 0.25% | 0.21% | 0.27% |
+
+By ear, the *sư tử* pause is a recognizable improvement.
+
+**The male tone drop.** By tone, male *sắc* fell 100% to 83%, *ngã* 67% to 50% and *nặng* 75% to 58%; *ngang*, *huyền* and *hỏi* did not change. Female *hỏi* rose 33% to 50% and *nặng* 83% to 92%. Whisper is not reliable for Vietnamese and each tone rests on few words, so this is a loose signal, not proof that the male tones sound worse. Ear decides, and we have not listened for male tones in a structured way. v0.2.4 was published as the default; v0.2.3 stays selectable in the demo.
+
 ## The "auto-tuned" quality
 
 Listening reports a slight auto-tune effect, clearer on the male voice. Checks, in order:
@@ -35,7 +56,7 @@ Listening reports a slight auto-tune effect, clearer on the male voice. Checks, 
 
 ## Recommendation
 
-Keep v0.2.3 as published. For the female voice, try Pitch Shift +2 to +4 in the demo if the effect bothers you. A per-voice default shift or a quieter pitch contour in training would be a v0.2.4 task; neither was built.
+v0.2.3 was the published model until v0.2.4 (above) replaced it as the default; the auto-tune effect is unchanged in v0.2.4. For the female voice, try Pitch Shift +2 to +4 in the demo if the effect bothers you. A per-voice default shift or a quieter pitch contour in training is still not built.
 
 ## Reuse for another language
 
