@@ -51,14 +51,15 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>TinyVoca-Vi <span class="badge">v0.2.3 · 4.77M params</span> <span class="badge">male + female</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
-  <p class="sub">Northern Vietnamese neural TTS (v0.2.3: one male and one female voice in 1 ONNX file; v0.2.x: 3 female voices; voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + rule-based G2P (~15 KB) and an English word list (~250 KB gzipped). No server, no Python.</p>
+  <h1>TinyVoca-Vi <span class="badge">v0.2.4 · 4.77M params</span> <span class="badge">male + female</span> <span class="badge">24 kHz</span> <span class="badge">WASM 1-Thread · 100% Offline</span></h1>
+  <p class="sub">Northern Vietnamese neural TTS (v0.2.3 and v0.2.4: one male and one female voice in 1 ONNX file; v0.2.0 to v0.2.2: 3 female voices; voicing-gated pitch-locked HN-Vocos) running directly in your browser via ONNX Runtime Web + rule-based G2P (~15 KB) and an English word list (~250 KB gzipped). No server, no Python.</p>
 
   <div class="card">
     <div class="status-bar">
       <div><span id="dot" class="dot"></span><span id="statusText">Starting worker...</span></div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <select id="modelSelect" style="background:#10141c;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px;">
+          <option value="./assets/tiny-voca-vi-v0.2.4.onnx">v0.2.4 (male + female · fixes the sư tử gap · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.3.onnx">v0.2.3 (male + female voices · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.2.onnx">v0.2.2 (foreign words with stress · 14.3 MB)</option>
           <option value="./assets/tiny-voca-vi-v0.2.1.onnx">v0.2.1 (better pauses and p sounds · 14.3 MB)</option>
@@ -131,7 +132,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("./worker.js?v=0.2.3");
+const worker = new Worker("./worker.js?v=0.2.4");
 
 let audioCtx = null;
 let workletNode = null;
@@ -142,7 +143,7 @@ let runId = 0;
 let collectedChunks = [];
 let lastSampleRate = 24000;
 let lastWavUrl = null;
-let selectedVoiceId = 1; // default: Quỳnh Anh in v0.2.x, the female voice in v0.2.3
+let selectedVoiceId = 1; // default: Quỳnh Anh in v0.2.x, the female voice in v0.2.3 and v0.2.4
 
 const LEGACY_VOICES = [
   { id: 1, name: "Quỳnh Anh", desc: "Storytelling · clearest tones" },
@@ -154,7 +155,7 @@ const V03_VOICES = [
   { id: 0, name: "Male", desc: "Northern accent" },
 ];
 function voicesFor(modelUrl) {
-  return String(modelUrl).includes("v0.2.3") ? V03_VOICES : LEGACY_VOICES;
+  return /v0\.2\.[34]/.test(String(modelUrl)) ? V03_VOICES : LEGACY_VOICES;
 }
 function renderVoices(modelUrl) {
   const set = voicesFor(modelUrl);

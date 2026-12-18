@@ -1,6 +1,6 @@
-# TinyVoca-Vi (v0.2.3)
+# TinyVoca-Vi (v0.2.4)
 
-Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **Northern Vietnamese voices in ONE ONNX file (v0.2.3: male + female; v0.2.x: 3 female)**, **24 kHz mono**) Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
+Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **Northern Vietnamese voices in ONE ONNX file (v0.2.3 and v0.2.4: male + female; v0.2.0 to v0.2.2: 3 female)**, **24 kHz mono**) Text-to-Speech running **100% client-side in the browser** via single-thread ONNX Runtime Web (WASM SIMD)—no backend, no Python at runtime, works offline after first load.
 
 - **Live Browser Demo (GitHub Pages):** [datmt.github.io/tiny-voca-vi](https://datmt.github.io/tiny-voca-vi/)
 - **Live Browser Demo (Hugging Face Space):** [huggingface.co/spaces/datmt24/tiny-voca-vi](https://huggingface.co/spaces/datmt24/tiny-voca-vi)
@@ -8,6 +8,12 @@ Ultra-lightweight (**4.77M parameters**, **12.39 MB Brotli**, **Northern Vietnam
 - **Design docs:** [architecture.md](architecture.md) (as built, with [lessons learned](architecture.md#11-lessons-learned)) · [prd.md](prd.md) · [v0.2_plan.md](v0.2_plan.md)
 
 ---
+
+## What's New in v0.2.4
+
+- **Fixes the pause inside rare word pairs such as *sư tử*** by fine-tuning v0.2.3 for 8,000 steps on its 10 h plus 3.3 h of new VoxCPM2 speech chosen to add missing word pairs. Word-final vowel length error on *sư tử* sentences: 2.42 to 2.23 frames (male), 2.73 to 2.51 (female); other unseen pairs improve little.
+- **Scores** (ONNX, PhoWhisper-medium): CER 0.25% / 0.27% (male / female); 48-pair tone test 70.8% / 89.6%. The male tone score is lower than v0.2.3 (81.3%); v0.2.3 stays available.
+- Same architecture, interface and size as v0.2.3.
 
 ## What's New in v0.2.3
 
@@ -53,6 +59,7 @@ Evaluated free-running from raw Vietnamese text with `vinai/PhoWhisper-medium` (
 
 | Release / Variant | Voices | Params | ONNX FP16 (Raw / Brotli) | Native 1T RTF | Minimal-Pair Tone Acc (48 pairs) | Notes |
 |---|---:|---:|---:|---:|---:|---|
+| **`v0.2.4-hnvocos`** *(male + female, latest)* | **2** | **4.77M** | `14.33 MB` / `12.38 MB` | **`0.0123`** | 70.8% (*male*) · 89.6% (*female*) | v0.2.3 plus a coverage fine-tune; CER 0.25% / 0.27% |
 | **`v0.2.3-hnvocos`** *(male + female)* | **2** | **4.77M** | `14.33 MB` / `12.38 MB` | **`0.0129`** (~78× RT) | 81.3% (*male*) · 85.4% (*female*) | Retrained on VoxCPM2 speech; CER 0.62% / 0.21% |
 | **`v0.2.2-hnvocos`** *(3 female voices)* | **3** | **4.77M** | `14.33 MB` / `12.39 MB` | **`0.0123`** (~80× RT) | as v0.2.1 (same weights) | Foreign words with stress, `stress` input |
 | `v0.2.1-hnvocos` | **3** | **4.77M** | `14.32 MB` / `12.39 MB` | **`0.0125`** (~80× RT) | 79.2% (*Quỳnh Anh*) · 91.7% (*Trúc Ly*) · 75.0% (*Mai Anh*); wider test 86.6 / 84.0 / 79.5% | Minimum pauses, clear *p*, `0.09%` CER (*Quỳnh Anh*) |
